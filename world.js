@@ -51,18 +51,18 @@ export const BIOME_LEN = 1300;
 const c = h => new THREE.Color(h);
 const T_ = ['#f0d9b0', '#e9a98a', '#f4efe4', '#b9d3cf', '#e8c25e', '#c9b0d0'], N_ = ['#ff9fb0', '#8fe0dc', '#f4efe4', '#ffd98a', '#b7a6f0'];
 export const BIOMES = [
-  { name: 'The Summit', fogF: 400, wet: .12, snow: 1, cloud: .35, ray: .5, bloom: .7, exp: 1.0, sh: '#dfe8ff', hi: '#fffdf6', sat: 1.1, con: 1.08, wx: ['#ffffff', .8, .035, 0, .5, -1.7, 1.2], ground: ['#f3f7ff', '#dbe6f7'], bank: '#a9b4c8', road: '#8b93a1', top: '#2f7fd6', hor: '#d9ecfa', sun: '#ffe9c4', sunI: 3.1, sky: '#a8ccf5', gnd: '#b9c6dc', hemi: 1.35, el: 27, az: 62, amp: 34, night: 0,
-    props: [['PINESNOW', 9, 70, 5.2], ['ROCK', 10, 60, 1.4], ['CHALET', 17, 34, .35], ['SNOWMAN', 10.5, 14, .16], ['SNOWBANK', 9.9, 16, 2.6], ['LOGS', 11.5, 16, .22], ['TUFT', 9.4, 20, 5, ['#b9b48f', '#8f9a7c']], ['FENCE', 12, 13, .5], ['BALLOON', 70, 120, .1]] },
-  { name: 'Pine Pass', fogF: 420, wet: .1, snow: 0, cloud: .95, ray: .7, bloom: .7, exp: 1.04, sh: '#e2f0ee', hi: '#fffbea', sat: 1.12, con: 1.08, wx: ['#fff6c8', .16, .022, 0, .7, -.12, .3], ground: ['#6fa653', '#4f8a4a'], bank: '#7d7466', road: '#7c828b', top: '#3a95dc', hor: '#dff1ea', sun: '#fff0cf', sunI: 3.2, sky: '#bfdcef', gnd: '#83906c', hemi: 1.35, el: 42, az: 40, amp: 32, night: 0,
-    props: [['PINE', 9.5, 85, 8], ['ROCK', 10, 50, 1], ['TREE', 14, 50, .7, ['#7fb84e', '#5fa04a']], ['TURBINE', 60, 110, .12], ['TUFT', 9.3, 26, 26, ['#7fbf4d', '#5fa445', '#9ccb58']], ['FLOWERS', 9.8, 22, 5], ['BUSH', 10.5, 40, 3, ['#5fa04a', '#7fb84e', '#4a8a45']], ['BIRCH', 11, 45, 1.4, ['#a8c952', '#8fbc4a']], ['LOGS', 11.5, 17, .3], ['BALLOON', 60, 110, .16]] },
-  { name: 'Harvest Valley', fogF: 400, wet: .1, snow: 0, cloud: .7, ray: 1.1, bloom: .8, exp: 1.02, sh: '#f0e2ea', hi: '#fff6e2', sat: 1.1, con: 1.06, wx: ['#f08a2a', .3, .075, 1, 1, -1.5, 1.6], ground: ['#dcb050', '#c48f3c'], bank: '#9a6f45', road: '#8b8480', top: '#4d8fc9', hor: '#ffdca6', sun: '#ffc06a', sunI: 3.5, sky: '#e6dccb', gnd: '#a88f6e', hemi: 1.35, el: 21, az: 70, amp: 15, night: .08,
-    props: [['TREE', 11, 70, 3.6, ['#e8742c', '#f0a02c', '#d94f2a', '#c9b03a']], ['HAY', 11, 60, 1.6], ['BARN', 22, 42, .28], ['TURBINE', 60, 110, .14], ['ROCK', 10, 40, .3], ['TUFT', 9.3, 26, 26, ['#e0b44c', '#c9953a', '#efcd6a']], ['FLOWERS', 9.8, 20, 2], ['BUSH', 10.5, 40, 2, ['#c9702c', '#a8842e']], ['BIRCH', 11, 45, 1.6, ['#f2b632', '#ee9428']], ['FENCE', 11.6, 12.4, 2.6], ['BALLOON', 55, 110, .22]] },
-  { name: 'Sunset Town', fogF: 380, wet: .3, snow: 0, cloud: .4, ray: 1.2, bloom: .95, exp: 1.06, sh: '#e0daf6', hi: '#fff2e4', sat: 1.1, con: 1.06, wx: ['#ffd9a0', .1, .02, 0, .5, .1, .2], ground: ['#8fa06a', '#7b8d62'], bank: '#8d6c5c', road: '#8a8390', top: '#4a4594', hor: '#ff9d72', sun: '#ff9150', sunI: 3.3, sky: '#d3b3c9', gnd: '#8d7d85', hemi: 1.55, el: 12, az: 58, amp: 9, night: .5,
-    props: [['HOUSEA', 14.2, 17, 1.7, T_], ['HOUSEB', 14.2, 18, 1.5, T_], ['TREE', 11, 13, .7, ['#c98a3c', '#8d9c4a']], ['BIN', 10, 10.8, .7], ['LETTERBOX', 10, 10.6, .3], ['BUSSTOP', 10.9, 11, .3], ['BUSH', 12.2, 13.4, 1.6, ['#6f9a4c', '#8a9c44']], ['FLOWERS', 12, 13.2, 1.2], ['HOUSEA', 34, 80, 2, T_], ['HOUSEB', 34, 80, 1.6, T_]], lamps: 1 },
-  { name: 'Neon Coast', fogF: 360, wet: 1, snow: 0, cloud: .3, ray: .15, bloom: 1.15, exp: 1.12, sh: '#dbe2ff', hi: '#fff6ff', sat: 1.16, con: 1.08, wx: ['#c4d4ff', .62, .008, 2, 0, -15, 1.5], ground: ['#c8b18a', '#a59272'], bank: '#6b6170', road: '#7e8298', top: '#0d1540', hor: '#4a4585', sun: '#a9bcff', sunI: 1.25, sky: '#8790cf', gnd: '#5a567c', hemi: 1.35, el: 40, az: -45, amp: 14, night: 1,
-    props: [['PALM', 9.8, 45, 4], ['HOUSEB', 15, 26, .8, N_], ['ROCK', 11, 50, .6], ['LIGHTHOUSE', 34, 48, .16], ['BILLBOARD', 11.5, 12.5, .22], ['BUSSTOP', 10.9, 11, .16], ['BUSH', 12.2, 30, 1.6, ['#3f8f6a', '#4fa07a']], ['TUFT', 11.8, 30, 8, ['#8fa86a', '#b7b27a']], ['FERRISBASE', 40, 46, .3]], lamps: 1 }
+  { name: 'The Summit', fogF: 400, wet: .12, snow: 1, cloud: .35, ray: .5, bloom: .7, exp: 1.0, sh: '#dfe8ff', hi: '#fffdf6', sat: 1.1, con: 1.08, wx: ['#ffffff', .8, .035, 0, .5, -1.7, 1.2], ground: ['#f3f7ff', '#dbe6f7'], bank: '#a9b4c8', road: '#8b93a1', top: '#1f63c4', mid: '#7db7ee', hor: '#e2effa', water: '#3f86c0', under: 1, sun: '#ffe9c4', sunI: 3.1, sky: '#a8ccf5', gnd: '#b9c6dc', hemi: 1.35, el: 27, az: 62, amp: 34, night: 0,
+    props: [['PINESNOW', 9, 70, 5.2], ['PINESNOW', 34, 150, 13, null, 1], ['ROCK', 10, 60, 1.4], ['CHALET', 17, 34, .35], ['SNOWMAN', 10.5, 14, .16], ['SNOWBANK', 9.9, 16, 2.6], ['LOGS', 11.5, 16, .22], ['TUFT', 9.4, 20, 5, ['#b9b48f', '#8f9a7c']], ['FENCE', 12, 13, .5], ['BALLOON', 70, 120, .1]] },
+  { name: 'Pine Pass', fogF: 420, wet: .1, snow: 0, cloud: .95, ray: .7, bloom: .7, exp: 1.04, sh: '#e2f0ee', hi: '#fffbea', sat: 1.12, con: 1.08, wx: ['#fff6c8', .16, .022, 0, .7, -.12, .3], ground: ['#6fa653', '#4f8a4a'], bank: '#7d7466', road: '#7c828b', top: '#2478cf', mid: '#79bdee', hor: '#d3e9f2', water: '#2f8fa8', under: 0, sun: '#fff0cf', sunI: 3.2, sky: '#bfdcef', gnd: '#83906c', hemi: 1.35, el: 42, az: 40, amp: 32, night: 0,
+    props: [['PINE', 9.5, 85, 7], ['PINE', 30, 150, 22, null, 1], ['ROCK', 10, 50, 1], ['TREE', 14, 50, .7, ['#7fb84e', '#5fa04a']], ['TURBINE', 60, 110, .12], ['TUFT', 9.3, 26, 26, ['#7fbf4d', '#5fa445', '#9ccb58']], ['FLOWERS', 9.8, 22, 5], ['BUSH', 10.5, 40, 3, ['#5fa04a', '#7fb84e', '#4a8a45']], ['BIRCH', 11, 45, 1.4, ['#a8c952', '#8fbc4a']], ['LOGS', 11.5, 17, .3], ['BALLOON', 60, 110, .16]] },
+  { name: 'Harvest Valley', fogF: 400, wet: .1, snow: 0, cloud: .7, ray: 1.1, bloom: .8, exp: 1.02, sh: '#f0e2ea', hi: '#fff6e2', sat: 1.1, con: 1.06, wx: ['#f08a2a', .3, .075, 1, 1, -1.5, 1.6], ground: ['#dcb050', '#c48f3c'], bank: '#9a6f45', road: '#8b8480', top: '#2f7ac6', mid: '#a9cbd6', hor: '#ffdcae', water: '#6f9fb4', under: 0, sun: '#ffc06a', sunI: 3.5, sky: '#e6dccb', gnd: '#a88f6e', hemi: 1.35, el: 21, az: 70, amp: 15, night: .08,
+    props: [['TREE', 36, 150, 9, ['#e8742c', '#f0a02c', '#c9502a', '#b98a32', '#8f9a3e'], 1], ['TREE', 11, 70, 3.6, ['#e8742c', '#f0a02c', '#d94f2a', '#c9b03a']], ['HAY', 11, 60, 1.6], ['BARN', 22, 42, .28], ['TURBINE', 60, 110, .14], ['ROCK', 10, 40, .3], ['TUFT', 9.3, 26, 26, ['#e0b44c', '#c9953a', '#efcd6a']], ['FLOWERS', 9.8, 20, 2], ['BUSH', 10.5, 40, 2, ['#c9702c', '#a8842e']], ['BIRCH', 11, 45, 1.6, ['#f2b632', '#ee9428']], ['FENCE', 11.6, 12.4, 2.6], ['BALLOON', 55, 110, .22]] },
+  { name: 'Sunset Town', fogF: 380, wet: .3, snow: 0, cloud: .4, ray: 1.2, bloom: .95, exp: 1.06, sh: '#e0daf6', hi: '#fff2e4', sat: 1.1, con: 1.06, wx: ['#ffd9a0', .1, .02, 0, .5, .1, .2], ground: ['#8fa06a', '#7b8d62'], bank: '#8d6c5c', road: '#8a8390', top: '#3a3a8e', mid: '#d9708c', hor: '#ffae6e', water: '#8a5a86', under: 0, sun: '#ff9150', sunI: 3.3, sky: '#d3b3c9', gnd: '#8d7d85', hemi: 1.55, el: 7, az: 15, amp: 9, night: .5,
+    props: [['HOUSEA', 14.2, 17, 1.7, T_], ['HOUSEB', 14.2, 18, 1.5, T_], ['TREE', 11, 13, .7, ['#c98a3c', '#8d9c4a']], ['BIN', 10, 10.8, .7], ['LETTERBOX', 10, 10.6, .3], ['BUSSTOP', 10.9, 11, .3], ['BUSH', 12.2, 13.4, 1.6, ['#6f9a4c', '#8a9c44']], ['FLOWERS', 12, 13.2, 1.2], ['HOUSEA', 34, 130, 3.4, T_], ['HOUSEB', 34, 130, 2.8, T_], ['TREE', 22, 140, 6, ['#c98a3c', '#8d9c4a', '#6f8a44'], 1]], lamps: 1 },
+  { name: 'Neon Coast', fogF: 360, wet: 1, snow: 0, cloud: .3, ray: .15, bloom: 1.15, exp: 1.12, sh: '#dbe2ff', hi: '#fff6ff', sat: 1.16, con: 1.08, wx: ['#c4d4ff', .62, .008, 2, 0, -15, 1.5], ground: ['#c8b18a', '#a59272'], bank: '#6b6170', road: '#7e8298', top: '#0a1038', mid: '#232a72', hor: '#6a4fa6', water: '#141c52', under: 0, sun: '#a9bcff', sunI: 1.25, sky: '#8790cf', gnd: '#5a567c', hemi: 1.35, el: 40, az: -45, amp: 14, night: 1,
+    props: [['PALM', 9.8, 45, 4], ['PALM', 40, 140, 5, null, 1], ['HOUSEB', 15, 26, .8, N_], ['ROCK', 11, 50, .6], ['LIGHTHOUSE', 34, 48, .16], ['BILLBOARD', 11.5, 12.5, .22], ['BUSSTOP', 10.9, 11, .16], ['BUSH', 12.2, 30, 1.6, ['#3f8f6a', '#4fa07a']], ['TUFT', 11.8, 30, 8, ['#8fa86a', '#b7b27a']], ['FERRISBASE', 40, 46, .3]], lamps: 1 }
 ];
-for (const b of BIOMES) { b.gA = c(b.ground[0]); b.gB = c(b.ground[1]); for (const k of ['bank', 'road', 'top', 'hor', 'sun', 'sky', 'gnd', 'sh', 'hi']) b[k] = c(b[k]); b.wc = c(b.wx[0]); }
+for (const b of BIOMES) { b.gA = c(b.ground[0]); b.gB = c(b.ground[1]); for (const k of ['bank', 'road', 'mid', 'water', 'top', 'hor', 'sun', 'sky', 'gnd', 'sh', 'hi']) b[k] = c(b[k]); b.wc = c(b.wx[0]); }
 export function biomeAt(s) {
   const f = Math.max(0, s) / BIOME_LEN, i = Math.floor(f), t = smooth(.86, 1, f - i);
   return { a: BIOMES[i % 5], b: BIOMES[(i + 1) % 5], t, i };
@@ -70,6 +70,7 @@ export function biomeAt(s) {
 export const mixNum = (m, k) => lerp(m.a[k], m.b[k], m.t);
 export const mixCol = (m, k, out) => out.copy(m.a[k]).lerp(m.b[k], m.t);
 
+const bump = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, h = (a, b) => hash(a * 13.1 + b * 47.7), u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return lerp(lerp(h(i, j), h(i + 1, j), u), lerp(h(i, j + 1), h(i + 1, j + 1), u), v); };
 /* ---------- terrain height either side of the road ---------- */
 export function landY(s, d) {
   const a = Math.abs(d); let y = roadY(s);
@@ -77,14 +78,14 @@ export function landY(s, d) {
   const m = biomeAt(s), amp = mixNum(m, 'amp'), sd = d > 0 ? 1.7 : 5.1;
   const n = Math.sin(s / 97 + sd) * .6 + Math.sin(s / 47 + sd * 2.3) * .4;
   const flat = lerp(9.5, 20, clamp((m.a.lamps ? 1 - m.t : 0) + (m.b.lamps ? m.t : 0), 0, 1));
-  let h = smooth(flat, 75, a) * n * amp * 1.15 + (hash(Math.round(s / 4) * 13.1 + Math.round(d) * 7.7) - .4) * 2.1 * smooth(12, 30, a);
+  let h = smooth(flat, 75, a) * n * amp * 1.15 + (bump(s / 15, d / 13) - .42) * 4.6 * smooth(12, 34, a);
   h -= .1;
   const q = Math.abs(s - nearestJunction(s));
   return y + lerp(-.12, h, smooth(15, 34, q));
 }
 
 /* ---------- chunk mesh: everything flat, in one draw call ---------- */
-const CH = 48, ST = 4, OFF = [8.9, 11, 15, 21, 30, 44, 66, 100, 150];
+const CH = 48, ST = 4, NEAR = [8.9, 11, 15, 21, 30], FAR = [41, 54, 69, 87, 108, 132, 160];
 const V = new THREE.Vector3(), tmpC = new THREE.Color(), tA = new THREE.Color(), tB = new THREE.Color();
 class Geo {
   constructor() { this.p = []; this.c = []; this.g = []; }
@@ -100,6 +101,11 @@ class Geo {
 }
 const P = (s, d, up) => place(s, d, up);
 const L = (s, d) => { const v = place(s, d); v.y = landY(s, d); return v; };
+const rim = (s, sd) => { const a = Math.floor(s / 12) * 12, f = (s - a) / 12; return f ? L(a, sd * 30).lerp(L(a + 12, sd * 30), f) : L(s, sd * 30); };   // the fine strip meets the coarse hillside with no gaps
+function hillside(G_, p0, p1, sd, s, o, prev, bank, n) {
+  const flip = hash(s * .37 + o) > .5, q = sd > 0 ? [p0[0], p1[0], p1[1], p0[1]] : [p1[0], p0[0], p0[1], p1[1]];
+  for (let t = 0; t < 2; t++) { const col = tmpC.copy(tA).lerp(tB, clamp(n * 1.1 - .1 + (hash(s * 3.3 + o * 1.7 + sd + t * 5.1) - .5) * .34, 0, 1)), steep = Math.abs(p1[0].y - p0[0].y) / (o - prev); if (steep > .5) col.lerp(bank, smooth(.5, .95, steep) * .85); flip ? (t ? G_.tri(q[0], q[1], q[3], col) : G_.tri(q[1], q[2], q[3], col)) : (t ? G_.tri(q[0], q[2], q[3], col) : G_.tri(q[0], q[1], q[2], col)); }
+}
 const WHITE = c('#f4f3ea'), YEL = c('#ffd23a'), RAILC = c('#c4ccd4'), POST = c('#6d747d'), CAT = c('#ffffff'), KERB = c('#b9b5ac'), PAVE = c('#a5a19b');
 
 export function buildChunk(i, mat) {
@@ -114,16 +120,8 @@ export function buildChunk(i, mat) {
     mixCol(m, 'gA', tA); mixCol(m, 'gB', tB); const bank = mixCol(m, 'bank', new THREE.Color());
     for (const sd of [-1, 1]) {
       let p0 = [L(s, sd * 8.4), L(e, sd * 8.4)], prev = 8.4;
-      for (const o of OFF) {
-        const p1 = [L(s, sd * o), L(e, sd * o)], n = hash(s * 3.3 + o * 1.7 + sd);
-        for (let t = 0; t < 2; t++) {
-          col.copy(tA).lerp(tB, hash(n * 91 + t * 17));
-          const steep = Math.abs(p1[0].y - p0[0].y) / (o - prev); if (steep > .55) col.lerp(bank, smooth(.55, 1, steep) * .85);
-          const q = sd > 0 ? [p0[0], p1[0], p1[1], p0[1]] : [p1[0], p0[0], p0[1], p1[1]];
-          t ? G_.tri(q[0], q[2], q[3], col) : G_.tri(q[0], q[1], q[2], col);
-        }
-        p0 = p1; prev = o;
-      }
+      for (const o of NEAR) { const p1 = o === 30 ? [rim(s, sd), rim(e, sd)] : [L(s, sd * o), L(e, sd * o)]; hillside(G_, p0, p1, sd, s, o, prev, bank, .5 + .5 * bump(s / 22 + 9, o / 9 * sd)); p0 = p1; prev = o; }
+      if ((s - s0) % 12 === 0) { p0 = [L(s, sd * 30), L(s + 12, sd * 30)]; prev = 30; for (const o of FAR) { const w = i => (hash(i * 1.31 + o * 3.7 + sd) - .5) * 9 * (o < 200 ? 1 : 0), p1 = [L(s, sd * (o + w(s))), L(s + 12, sd * (o + w(s + 12)))]; hillside(G_, p0, p1, sd, s, o, prev, bank, bump(s / 34 + 5, o / 30 * sd)); p0 = p1; prev = o; } }
     }
     // pavement in town
     const town = (m.a.lamps ? 1 - m.t : 0) + (m.b.lamps ? m.t : 0);
@@ -177,14 +175,14 @@ export function sceneryFor(i) {
   const wide = { HOUSEA: 4.2, HOUSEB: 4.6, CHALET: 5, BARN: 6, LIGHTHOUSE: 5, TURBINE: 6, BILLBOARD: 3, FERRISBASE: 14, BALLOON: 5, FENCE: 1.9, LOGS: 2, BUSSTOP: 2.4, TUFT: 0, FLOWERS: .1, SNOWBANK: .5 };
   for (const sd of [-1, 1]) {
     const m = biomeAt(s0 + CH / 2), b = r() < m.t ? m.b : m.a;
-    for (const [type, near, far, dens, tints] of b.props) {
+    for (const [type, near, far, dens, tints, grove] of b.props) {
       let n = Math.floor(dens) + (r() < dens % 1 ? 1 : 0); if (i < 1 && wide[type]) n = 0;
       while (n--) {
-        const s = s0 + r() * CH, d = sd * lerp(near, far, Math.pow(r(), 1.35)), w = wide[type] ?? .9;
+        const s = s0 + r() * CH, d = sd * lerp(near, far, Math.pow(r(), grove ? 1 : 1.35)), w = grove ? 0 : wide[type] ?? .9; if (grove && bump(s / 26 + 40, d / 24) < .5) continue;   // woods grow in clumps
         if (Math.abs(s - nearestJunction(s)) < 9 + w) continue;
         if (w && !free(s, Math.abs(d) * sd, w)) continue;
         const house = /HOUSE|CHALET|BARN|BILLBOARD|FENCE|BUSSTOP|FERRIS|LETTERBOX/.test(type), sc = type === 'TUFT' ? .8 + r() * .9 : house ? 1 : .75 + r() * .6;
-        out.push({ type, s, d, sc, rot: house ? (sd > 0 ? -Math.PI / 2 : Math.PI / 2) - heading(s) : r() * 6.28, tint: tints ? tints[r() * tints.length | 0] : null, y: type === 'BALLOON' ? roadY(s) + 26 + r() * 40 : landY(s, d) - (house ? .1 : type === 'TUFT' ? .03 : .15) });
+        out.push({ type, s, d, sc, rot: house ? (sd > 0 ? -Math.PI / 2 : Math.PI / 2) - heading(s) : r() * 6.28, tint: tints ? tints[r() * tints.length | 0] : null, far: grove, y: type === 'BALLOON' ? roadY(s) + 26 + r() * 40 : landY(s, d) - (house ? .1 : type === 'TUFT' ? .03 : .15) });
       }
     }
     if ((m.a.lamps && m.t < .5) || (m.b.lamps && m.t >= .5)) for (let s = s0 + (sd > 0 ? 6 : 30); s < s0 + CH; s += 48) if (Math.abs(s - nearestJunction(s)) > 14) out.push({ type: 'LAMP', s, d: sd * 9.5, sc: 1, rot: (sd > 0 ? 0 : Math.PI) - heading(s), y: landY(s, 9) + .1 });
