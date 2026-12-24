@@ -1,6 +1,7 @@
 // The big view: a full low-poly landscape for each zone, far beyond the road. Mountains, forests, villages, a harbour, a city.
 import * as THREE from 'three';
-import { SKY, U } from './gfx.js';
+import { SKY, U, geometry } from './gfx.js';
+import more from './vista2.js';
 import { clamp, lerp, smooth, hash } from './world.js';
 
 export const BASE = -120;   // sea level, relative to the eye at the top of a zone
@@ -10,9 +11,12 @@ const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i,
 const fbm = (x, y, o = 4) => { let s = 0, a = .5, k = 0; for (let i = 0; i < o; i++) { s += a * noise(x, y); k += a; x = x * 2.03 + 17.1; y = y * 2.03 + 9.7; a *= .5; } return s / k; };
 const ridge = (x, y, o = 4) => { let s = 0, a = .5, k = 0, w = 1; for (let i = 0; i < o; i++) { let n = 1 - Math.abs(2 * noise(x, y) - 1); n *= n; s += a * n * w; k += a; w = clamp(n * 1.6, 0, 1); x = x * 2.1 + 5.3; y = y * 2.1 + 11.9; a *= .5; } return s / k; };
 
+const KIT = {};
 /* ---------- a tiny modelling kit ---------- */
 class Kit {
-  constructor() { this.p = []; this.c = []; this.e = []; }
+  constructor() { this.p = []; this.c = []; this.e = []; this.jobs = []; }
+  /* set one of the Blender models down in the landscape */
+  model(type, x, y, z, s = 1, rot = 0, tint, sy = 1) { const m = KIT[type] ||= (g => ({ p: g.attributes.position.array, c: g.attributes.color.array, a: g.attributes.aM.array, i: g.index.array }))(geometry(type)), k = Math.cos(rot) * s, n = Math.sin(rot) * s, t = tint && C(tint); for (const i of m.i) { const a = m.p[i * 3], b = m.p[i * 3 + 1], q = m.p[i * 3 + 2], l = m.a[i * 4], pt = t && m.a[i * 4 + 2] > .5; this.p.push(x + a * k + q * n, y + b * s * sy, z - a * n + q * k); this.c.push(m.c[i * 3] * (pt ? t.r : 1), m.c[i * 3 + 1] * (pt ? t.g : 1), m.c[i * 3 + 2] * (pt ? t.b : 1)); this.e.push(l === 9 ? 6 : l === 8 || l === 5 ? 2 : 0, 0); } }
   tri(a, b, c, col, e = 0, r = 0) { this.p.push(...a, ...b, ...c); for (let i = 0; i < 3; i++) { this.c.push(col.r, col.g, col.b); this.e.push(e, r); } }
   quad(a, b, c, d, col, e, r) { this.tri(a, b, c, col, e, r); this.tri(a, c, d, col, e, r); }
   box(x, y, z, w, h, d, rot, col, top, e = 0, r = 0) { const s = Math.sin(rot), k = Math.cos(rot), P = (a, b, q) => V(x + a * w / 2 * k + b * d / 2 * s, y + q * h, z - a * w / 2 * s + b * d / 2 * k), q = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; for (let i = 0; i < 4; i++) { const [a, b] = q[i], [m, n] = q[(i + 1) % 4]; this.quad(P(a, b, 0), P(m, n, 0), P(m, n, 1), P(a, b, 1), col, e, r); } if (top) this.quad(P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1), top); }
@@ -35,18 +39,19 @@ function land(o, x, f) {
 }
 const STEP = 30, X0 = -1560, X1 = 1560, F0 = -780, F1 = 2010;
 function terrain(K, o, paint) {
-  const nx = Math.round((X1 - X0) / STEP), nf = Math.round((F1 - F0) / STEP), g = [];
-  for (let j = 0; j <= nf; j++) for (let i = 0; i <= nx; i++) { const x = X0 + (i + (h2(i, j) - .5) * .62) * STEP, f = F0 + (j + (h2(i + 91, j) - .5) * .62) * STEP; g.push([x, land(o, x, f), -f]); }
-  for (let j = 0; j < nf; j++) for (let i = 0; i < nx; i++) {
+  const nx = Math.round((X1 - X0) / STEP), nf = Math.round((F1 - F0) / STEP), g = [], J = K.jobs;
+  for (let j = 0; j <= nf; j++) J.push(() => { for (let i = 0; i <= nx; i++) { const x = X0 + (i + (h2(i, j) - .5) * .62) * STEP, f = F0 + (j + (h2(i + 91, j) - .5) * .62) * STEP; g.push([x, land(o, x, f), -f]); } });
+  for (let j = 0; j < nf; j++) J.push(() => { for (let i = 0; i < nx; i++) {
     const a = g[j * (nx + 1) + i], b = g[j * (nx + 1) + i + 1], c = g[(j + 1) * (nx + 1) + i], d = g[(j + 1) * (nx + 1) + i + 1];
     for (const [p, q, r] of h2(i, j + 77) < .5 ? [[a, b, c], [b, d, c]] : [[a, b, d], [a, d, c]]) {
       if (Math.max(p[1], q[1], r[1]) < BASE - 2) continue; const mx = (p[0] + q[0] + r[0]) / 3, my = (p[1] + q[1] + r[1]) / 3, mz = (p[2] + q[2] + r[2]) / 3, ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2], vx = r[0] - p[0], vy = r[1] - p[1], vz = r[2] - p[2], nX = uy * vz - uz * vy, nY = uz * vx - ux * vz, nZ = ux * vy - uy * vx;
       K.tri(p, q, r, paint(mx, my - BASE, -mz, Math.abs(nY) / Math.hypot(nX, nY, nZ), h2(i * 2 + (p === b ? 1 : 0), j)));
     }
-  }
+  } });
 }
 /* scatter things over the land where a test says yes */
-function sow(o, n, seed, box, ok, put) { const [x0, x1, f0, f1] = box; for (let i = 0; i < n; i++) { const x = lerp(x0, x1, hash(i * 1.71 + seed)), f = lerp(f0, f1, hash(i * 2.93 + seed + 5)), y = land(o, x, f), up = y - BASE; if (up < 3) continue; const s = Math.abs(land(o, x + 12, f) - y) + Math.abs(land(o, x, f + 12) - y); if (ok(x, f, up, s / 12)) put(x, y, -f, hash(i * 3.7 + seed), i); } }
+let JOBS = null;
+function sow(o, n, seed, box, ok, put) { const [x0, x1, f0, f1] = box; for (let i0 = 0; i0 < n; i0 += 60) JOBS.push(() => { for (let i = i0; i < Math.min(n, i0 + 60); i++) { const x = lerp(x0, x1, hash(i * 1.71 + seed)), f = lerp(f0, f1, hash(i * 2.93 + seed + 5)), y = land(o, x, f), up = y - BASE; if (up < 3) continue; const s = Math.abs(land(o, x + 12, f) - y) + Math.abs(land(o, x, f + 12) - y); if (ok(x, f, up, s / 12)) put(x, y, -f, hash(i * 3.7 + seed), i); } }); }
 const fir = (K, x, y, z, s, col) => { K.cone(x, y - 1, z, s * .42, s * .72, 5, col, 0, x); K.cone(x, y + s * .42, z, s * .29, s * .66, 5, mix(col, C('#ffffff'), .06), 0, x + 1); };
 const bush = (K, x, y, z, s, col) => { K.cone(x, y - 1, z, s * .34, s * .5, 5, col, 0, x, s * .5); K.cone(x, y + s * .5 - 1, z, s * .5, s * .5, 5, mix(col, C('#fff2c0'), .1), 0, x); };
 
@@ -125,6 +130,8 @@ const Z = [
   }
 ];
 
+Z.push(...more({ V, C, mix, h2, noise, fbm, ridge, land, terrain, sow, fir, bush, BASE, MOVERS, clamp, lerp, smooth, hash }));
+
 /* ---------- drawing it ---------- */
 export class Vista {
   constructor(scene) {
@@ -134,28 +141,36 @@ export class Vista {
       void main(){ float D=length(w); vec3 d=w/D; vec3 hc=skyc(normalize(vec3(d.x,max(0.,d.y)*.6+.004,d.z))); ${body} }`;
     const vert = 'attribute vec2 aE; varying vec3 vC,w,o; varying vec2 vE; void main(){ vC=color; vE=aE; o=position; vec4 q=modelMatrix*vec4(position,1.); w=q.xyz-cameraPosition; gl_Position=projectionMatrix*viewMatrix*q; }';
     this.mat = new THREE.ShaderMaterial({ uniforms: this.u, vertexColors: true, side: THREE.DoubleSide, vertexShader: vert, fragmentShader: frag(`
-      if(fade>.995) discard; vec3 N=normalize(cross(dFdx(w),dFdy(w))); if(dot(N,d)>0.) N=-N; float up=w.y-sea;
+      if(fade>.995) discard; if(vE.x>5.5&&h2(vec2(floor(uT*6.),floor(o.x*.006)+floor(o.z*.006)*9.))<.86) discard; vec3 N=normalize(cross(dFdx(w),dFdy(w))); if(dot(N,d)>0.) N=-N; float up=w.y-sea;
       float cs=mix(1.,.55+.45*smoothstep(.34,.56,ns(o.xz*.0045+uT*.02)),uCloud); float nl=max(0.,dot(N,uSun)); vec3 c=vC;
       vec3 lit=c*(uLs*nl*cs+mix(uLg,uLh,N.y*.5+.5)*mix(.72,1.,smoothstep(0.,120.,up))); lit+=c*uLs*pow(max(0.,dot(d,uSun)),5.)*.35*(1.-nl);          // light, and sun glowing through from behind
       if(vE.x>.5&&vE.x<1.5){ vec2 g=vec2((abs(N.x)>abs(N.z)?o.z:o.x)*.15+vE.y*9.,o.y*.15); vec2 q=fract(g); vec2 fw=fwidth(g)*1.2; float a=smoothstep(.2,.2+fw.x+.04,q.x)*(1.-smoothstep(.72-fw.x,.76,q.x))*smoothstep(.22,.22+fw.y+.04,q.y)*(1.-smoothstep(.7-fw.y,.74,q.y)); a*=1.-abs(N.y); float r=h2(floor(g)+floor(vE.y*97.)); float on=step(r,.16+.5*uNight); float blurK=smoothstep(.4,.95,max(fw.x,fw.y)); a=mix(a,.3,blurK); on=mix(on,.55,blurK); 
         vec3 wc=mix(vec3(1.,.66,.28),r<.16?vec3(.55,.85,1.):vec3(1.,.82,.5),step(.5,fract(r*57.))); lit=mix(lit,lit*.5,a*(1.-on)); lit+=wc*a*on*uNight*uNight*(1.3+1.6*fract(r*31.)*(1.-blurK)); lit+=vC*uNight*uNight*uNight*(.72+1.2*exp(-up/50.)); }
-      if(vE.x>1.5&&vE.x<2.5) lit=c*mix(1.1,3.2,uNight);
+      if(vE.x>5.5) lit=c*4.; if(vE.x>1.5&&vE.x<2.5) lit=c*mix(1.1,3.2,uNight);
       if(vE.x>2.5&&vE.x<3.5){ float s=ns(vec2(o.x*.9,o.y*.07+uT*1.6))*.6+ns(vec2(o.x*2.3,o.y*.16+uT*2.7))*.4; lit=(uLs*.5+uLh)*(.55+.75*s); }
       float hz=1.-exp(-max(0.,D-240.)*.00092*thick); float lo=exp(-max(0.,up)/26.)*mist; lo=max(lo,.55*mist*exp(-max(0.,up)/70.)*(1.-smoothstep(420.,900.,D)));
       float f=1.-(1.-hz)*(1.-lo); f=max(f,fade); gl_FragColor=vec4(mix(lit,hc,f),1.);`) });
     this.ray = new THREE.ShaderMaterial({ uniforms: this.u, vertexColors: true, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: vert, fragmentShader: frag('float k=clamp(o.y/520.,0.,1.); float x=abs(length(o.xz))/mix(2.,24.,k); gl_FragColor=vec4(vC*pow(1.-k,1.6)*max(0.,1.-x*x)*.34*uNight*(1.-fade),1.);') });
   }
-  load(i) {
-    if (this.cache[i]) return this.cache[i]; const K = new Kit(), g = new THREE.Group(), n = MOVERS.length; Z[i].build(K, Z[i]); const m = new THREE.Mesh(K.geo(), this.mat); m.frustumCulled = false; g.add(m);
-    const mv = MOVERS.splice(n).map(q => { const k = new Kit(); q.make(k); const e = new THREE.Mesh(k.geo(), q.ray ? this.ray : this.mat); e.frustumCulled = false; if (q.ray) e.renderOrder = 3; g.add(e); return { m: e, q }; }); return this.cache[i] = { g, mv, tris: K.p.length / 9 };
+  /* start building a zone; the work is cut into small jobs so it can be spread over many frames */
+  begin(i) { if (this.cache[i]) return this.cache[i]; const K = new Kit(), n = MOVERS.length; JOBS = K.jobs; Z[i].build(K, Z[i]); return this.cache[i] = { K, mv: MOVERS.splice(n), g: null, at: 0 }; }
+  finish(c) {
+    const K = c.K, g = c.g = new THREE.Group(), m = new THREE.Mesh(K.geo(), this.mat); m.frustumCulled = false; g.add(m); c.tris = K.p.length / 9;
+    c.mv = c.mv.map(q => { const k = new Kit(); q.make(k); const e = new THREE.Mesh(k.geo(), q.ray ? this.ray : this.mat); e.frustumCulled = false; if (q.ray) e.renderOrder = 3; g.add(e); return { m: e, q }; }); c.K = null;
   }
-  /* build the zones ahead one at a time while nothing much is happening, so changing zone never stutters */
-  warm(from) { let k = 0; const next = () => { while (k < 5 && this.cache[(from + k) % 5]) k++; if (k < 5) { this.load((from + k) % 5); setTimeout(next, 260); } }; setTimeout(next, 300); }
-  /* s: how far down the hill, eye: camera, so the far world slides past slowly and rises as you descend */
-  update(s, m, len, eye, t, night) {
-    const next = m.t > .5, zone = (m.i + (next ? 1 : 0)) % 5, p = s / len - (m.i + (next ? 1 : 0)), k = Math.abs(m.t - .5) * 2, fade = m.t > 0 ? 1 - smooth(.12, .95, k) : 0;
+  load(i) { const c = this.begin(i); if (!c.g) { while (c.at < c.K.jobs.length) c.K.jobs[c.at++](); this.finish(c); } return c; }
+  /* which zones are worth having ready: this map from here on, then the next one's first two */
+  want(k) { this.k = k; }
+  work(ms, live) {
+    const b = (this.k || 0) % 4 * 5, n = ((this.k || 0) + 1) % 4 * 5, at = this.zone >= b && this.zone < b + 5 ? this.zone : b, list = []; for (let i = at; i < b + 5; i++) list.push(i); if (live && at - b > 1 || at - b > 3) list.push(n, n + 1); const need = list.slice(0, 4), t0 = performance.now();
+    for (const i of need) { const c = this.cache[i] || this.begin(i); if (c.g) continue; JOBS = c.K.jobs; while (c.at < c.K.jobs.length) { c.K.jobs[c.at++](); if (performance.now() - t0 > ms) return; } this.finish(c); return; }
+    for (const i in this.cache) if (!need.includes(+i) && +i !== this.zone && Object.keys(this.cache).length > 5) { const c = this.cache[i]; if (c.g) c.g.traverse(o => o.geometry && o.geometry.dispose()); delete this.cache[i]; return; }
+  }
+  /* base: first zone of this map; eye: camera, so the far world slides past slowly and rises as you descend */
+  update(base, m, eye, t, night) {
+    const next = m.t > .5, zone = base + m.i + (next ? 1 : 0), p = next ? m.p - 1 : m.p, k = Math.abs(m.t - .5) * 2, fade = m.t > 0 ? 1 - smooth(.12, .95, k) : 0, o = Z[zone];
     if (zone !== this.zone) { const c = this.load(zone); this.group.clear(); this.group.add(c.g); this.zone = zone; this.now = c; }
-    const y = -24 + 26 * clamp(p, -.1, 1); this.group.position.set(eye.x, eye.y + y, eye.z + clamp(p, -.08, 1) * 270); this.shift = clamp(p, -.08, 1) * 270; this.u.sea.value = y + BASE; this.u.fade.value = fade; this.u.mist.value = MIST[zone]; this.u.thick.value = THICK[zone];
+    const y = -24 + 26 * clamp(p, -.1, 1) + (o.lift || 0); this.group.position.set(eye.x, eye.y + y, eye.z + clamp(p, -.08, 1) * 270); this.shift = clamp(p, -.08, 1) * 270; this.u.sea.value = y + BASE; this.u.fade.value = fade; this.u.mist.value = o.mist ?? MIST[zone]; this.u.thick.value = o.thick ?? THICK[zone];
     for (const { m: e, q } of this.now.mv) q.move(e, t);
   }
 }

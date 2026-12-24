@@ -5,7 +5,7 @@ const T = 2.4, DT = .15, N = Math.round(T / DT);
 /* how each kind of vehicle can move: sideways grip (m/s2), top sideways speed, braking */
 const HANDLING = { LORRY: [4.4, 3.2, 6.8], BUS: [4.4, 3.2, 6.8], VAN: [7.6, 5.4, 8.6], PICKUP: [8.4, 6, 8.8], SUV: [9, 6.2, 9] }, CAR = [10.5, 7, 9.6];
 export const handling = c => HANDLING[c.type] || CAR;
-export const edge = c => 8.25 - c.hw - .22;   // as far over as this vehicle can go without touching the barrier
+export const edge = c => 10.7 - c.hw - .22;   // as far over as this vehicle can go without touching the barrier
 
 /* everyone has their own reactions, nerve and use of the mirrors */
 export function temper(c) { const r = Math.random(); c.react = lerp(.05, .16, r) + (c.m > 3 ? .04 : 0); c.sharp = lerp(1, .84, r); c.mirror = Math.random() < .88; c.look = Math.random() * .1; c.lv = 0; c.ev = null; c.seen = 0; c.lean = 0; c.calm = 0; c.held = 0; }
@@ -55,8 +55,8 @@ export function think(c, all, lane, world) {
   let best = null, bc = 1e9; const E = edge(c), side = world.side * c.dir;   // side: +1 if this driver's own half is d < 0
   const accs = c.cross ? [-B, c.a, 3.2] : [0, -B, -B * .5, 1.8];
   if (c.cross) { for (const a of accs) { const q = imagine(c, th, 0, a), k = q.cost + Math.abs(a) * .5; if (k < bc) { bc = k; best = { d: 0, a }; } } }
-  else for (let i = 0; i < 13; i++) {
-    const d = i === 0 ? c.d : i === 1 ? lane : -E + 2 * E * (i - 2) / 10, over = Math.max(0, d * side + c.hw * .6);
+  else for (let i = 0; i < 16; i++) {
+    const d = i === 0 ? c.d : i === 1 ? lane : -E + 2 * E * (i - 2) / 13, over = Math.max(0, d * side + c.hw * .6);
     for (const a of accs) {
       const q = imagine(c, th, d, a); let k = q.cost + Math.abs(d - lane) * 2.4 + Math.abs(d - c.d) * 1.6 + (a < 0 ? -a * 1.1 : a * 3) + (over > 0 ? 26 + over * 12 : 0) + Math.max(0, Math.abs(d) - E + .5) * 8;
       if (c.ev) k += Math.min(14, Math.abs(d - c.ev.d) * 4) + Math.abs(a - c.ev.a) * .5; else if (Math.sign(d - c.d) === -Math.sign(c.lv) && Math.abs(c.lv) > 1) k += 8;
@@ -67,7 +67,7 @@ export function think(c, all, lane, world) {
 }
 function settle(c, ok) { if (!ok) { c.calm = 0; return; } if (c.ev) { if (++c.calm > 3) { c.ev = null; c.seen = 0; c.calm = 0; } } else c.seen = 0; }
 /* a careful driver edges away from somebody drifting at them before it becomes a problem */
-export function shy(c, lane, P, vd) { const g = (P.s - c.s) * c.dir, side = Math.sign(P.d - lane); if (g < 4 || g > 62 || Math.abs(P.d - lane) > 4.6) return lane; const near = clamp((4.6 - Math.abs(P.d - lane)) / 2 + Math.max(0, -vd * side) * .25, 0, 1); return clamp(lane - side * near * Math.min(.75, Math.max(.3, 1.75 - c.hw)), -edge(c), edge(c)); }
+export function shy(c, lane, P, vd) { const g = (P.s - c.s) * c.dir, side = Math.sign(P.d - lane); if (g < 4 || g > 62 || Math.abs(P.d - lane) > 5.4) return lane; const near = clamp((5.4 - Math.abs(P.d - lane)) / 2 + Math.max(0, -vd * side) * .25, 0, 1); return clamp(lane - side * near * Math.min(.75, Math.max(.4, 2.3 - c.hw)), -edge(c), edge(c)); }
 /* boxed in by something that will not move: find a way round it, own side first */
 export function squeeze(c, all, lane, world) {
   const [, , B] = handling(c), E = edge(c), side = world.side * c.dir; let best = null, bc = 60;

@@ -116,10 +116,16 @@ export class Crash {
       const a = w[1] < 0 ? b.steer * .3 : 0, ca = Math.cos(a), sa = Math.sin(a), R = b.R; let fx = -R[2] * ca + R[0] * sa, fz = -R[8] * ca + R[6] * sa; const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l; const vf = t1[0] * fx + t1[2] * fz, vl = -t1[0] * fz + t1[2] * fx, N = F * h * b.mu; let jl = -vl * m4 * .85, jf = -vf * m4 * .85 * b.lock; jf = cl(jf, -N * .75 * Math.max(b.lock, .03), N * .75 * Math.max(b.lock, .03)); const q = Math.hypot(jl, jf); if (q > N) { jl *= N / q; jf *= N / q; } b.push(t0[0], t0[1], t0[2], fx * jf - fz * jl, 0, fz * jf + fx * jl); b.slip = Math.max(b.slip * .9 || 0, Math.abs(vl) + Math.abs(vf) * b.lock); }
   }
   pair(a, b) {
-    if (a.asleep && b.asleep) return; const n0 = this.n; this.poke(a, b); this.poke(b, a); const k = this.n - n0; if (!k) return; let fast = 0; for (let i = n0; i < this.n; i++) fast = Math.max(fast, this.c[i].app);
+    if (a.asleep && b.asleep) return; const n0 = this.n; this.poke(a, b); this.poke(b, a); if (this.n - n0 > 1) this.agree(a, b, n0); const k = this.n - n0; if (!k) return; let fast = 0; for (let i = n0; i < this.n; i++) fast = Math.max(fast, this.c[i].app);
     if (!a.dyn && !a.asleep) this.env.wake(a, b, fast); if (!b.dyn && !b.asleep) this.env.wake(b, a, fast); if (a.asleep && fast > .3) { a.asleep = false; a.quiet = 0; } if (b.asleep && fast > .3) { b.asleep = false; b.quiet = 0; }
     if (!a.dyn && !b.dyn) { this.n = n0; return; } if (k > 26) { const s = this.c.slice(n0, this.n).sort((x, y) => y.d - x.d); for (let i = 0; i < k; i++) this.c[n0 + i] = s[i]; this.n = n0 + 26; }
     if (fast > 1.4) { if (a.dyn) a.since = 0; if (b.dyn) b.since = 0; } const N = Math.max(8, this.n - n0); for (let i = n0; i < this.n; i++) this.c[i].N = N;
+  }
+  /* two cars wedged into each other can be told to go both ways at once, which locks them together: keep only the contacts that push them apart the same way */
+  agree(a, b, n0) {
+    const C = this.c, M = [0, 0, 0]; for (let i = n0; i < this.n; i++) { const c = C[i], s = (c.a === a ? 1 : -1) * (c.d + .02); M[0] += c.n[0] * s; M[1] += c.n[1] * s; M[2] += c.n[2] * s; }
+    const dx = a.p[0] - b.p[0], dz = a.p[2] - b.p[2], q = .05 / (Math.hypot(dx, dz) || 1); M[0] += dx * q; M[2] += dz * q; let n = n0;
+    for (let i = n0; i < this.n; i++) { const c = C[i], s = c.a === a ? 1 : -1; if ((c.n[0] * M[0] + c.n[1] * M[1] + c.n[2] * M[2]) * s < 0) continue; if (i !== n) { C[i] = C[n]; C[n] = c; } n++; } this.n = n;
   }
   /* points of a that are inside b */
   poke(a, b) {
@@ -132,12 +138,12 @@ export class Crash {
   }
   /* bodywork against the ground and the crash barriers */
   land(b) {
-    const S = b.shape, car = S.kind === 'car', P = car ? S.rest : S.pts, L = car ? S.outer : null, n = L ? L.length : P.length / 3, E = this.env, n0 = this.n, low = b.p[1] - S.r < .4 || Math.abs(b.p[0]) > 8.5, rail = Math.abs(b.p[0]) + S.r > 8.4 && Math.abs(b.p[0]) < 8.6 && E.rail(b.p[2], b), side = Math.sign(b.p[0]); if (!low && !rail) return;
+    const S = b.shape, car = S.kind === 'car', P = car ? S.rest : S.pts, L = car ? S.outer : null, n = L ? L.length : P.length / 3, E = this.env, n0 = this.n, low = b.p[1] - S.r < .4 || Math.abs(b.p[0]) > 10.95, rail = Math.abs(b.p[0]) + S.r > 10.85 && Math.abs(b.p[0]) < 11.05 && E.rail(b.p[2], b), side = Math.sign(b.p[0]); if (!low && !rail) return;
     const flat = car && b.R[4] > .93 && b.load >= 3 && b.crushed < .05;
     for (let q = 0; q < n; q++) {
       const o = (L ? L[q] : q) * 3; let x = P[o], y = P[o + 1], z = P[o + 2]; if (car) { x += b.D[o]; y += b.D[o + 1]; z += b.D[o + 2]; } b.world(x, y, z, t0); const X = t0[0], Y = t0[1], Z = t0[2]; let nx = 0, ny = 1, d = -1, type = 2;
       if (!flat) { const g = E.ground(X, Z); d = g - Y; if (d > 0 && Math.abs(X) > 9) { const e = (E.ground(X + .3, Z) - E.ground(X - .3, Z)) / .6, l = Math.hypot(1, e); nx = cl(-e, -.8, .8) / l; ny = Math.sqrt(1 - nx * nx); } }
-      if (rail && X * side > 8.42 && Y < .82) { const dx = X * side - 8.42; if (dx > d) { d = dx; nx = -side; ny = 0; type = 3; } if (.82 - Y < dx * .5 && b.p[1] > 1.15) { d = .82 - Y; nx = 0; ny = 1; } }
+      if (rail && X * side > 10.87 && Y < .82) { const dx = X * side - 10.87; if (dx > d) { d = dx; nx = -side; ny = 0; type = 3; } if (.82 - Y < dx * .5 && b.p[1] > 1.15) { d = .82 - Y; nx = 0; ny = 1; } }
       if (d <= 0) continue; const c = this.contact(); this.n++; b.velAt(X, Y, Z, t1); c.a = b; c.b = null; c.p[0] = X; c.p[1] = Y; c.p[2] = Z; c.n[0] = nx; c.n[1] = ny; c.n[2] = 0; c.d = Math.min(d, .4); c.app = -(t1[0] * nx + t1[1] * ny); c.la[0] = P[o]; c.la[1] = P[o + 1]; c.la[2] = P[o + 2]; c.type = type; c.mu = type === 3 ? .26 : b.fric || (car ? .6 : .6); c.e = car ? .12 : .34;
     }
     const k = this.n - n0; if (k > 14) { const s = this.c.slice(n0, this.n).sort((x, y) => y.d - x.d); for (let i = 0; i < k; i++) this.c[n0 + i] = s[i]; this.n = n0 + 14; } for (let i = n0; i < this.n; i++) { this.c[i].N = Math.max(6, this.n - n0); if (this.c[i].app > 2.5) b.since = 0; }
