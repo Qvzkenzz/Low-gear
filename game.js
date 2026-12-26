@@ -24,15 +24,15 @@ let mapI = save.from; W.setMap(mapI); const kit = () => MAPS[mapI % 4].kit;   //
 Object.assign(A.levels, { sound: opt.sound, music: opt.music });
 
 /* ================= scene ================= */
-const canvas = $('c'), app = await create(canvas, { backend: 'webgl', quality: 'low', post: true, start: false, stage: true, input: false }); THREE.engine(app);   // the Tachyon engine runs the loop and the graphics chip
+const canvas = $('c'), app = await create(canvas, { backend: 'webgl', transparent: true, quality: 'low', post: true, start: false, stage: true, input: false }); THREE.engine(app);   // the Tachyon engine runs the loop and the graphics chip
 const renderer = new THREE.WebGLRenderer({ canvas }); let picture = null;
 app.world.stage = { paint() { const p = picture; picture = null; if (p) uOn ? ultraFrame(p[0], p[1]) : post.render(p[0], p[1]); } };
 /* Ultra graphics is a second way of drawing the same drive. It loads only when it is chosen; nothing here runs in the other modes */
-let ultra = null, uOn = false, uBusy = false, real = null, realism = null, uSound = null; const kitGeo = {}, kitOnly = (t, k) => kitGeo[t + k] ||= trafficGeometry(t, k, TYPES[t], SPEC[t], true);
+let uP = {}, ultra = null, uOn = false, uBusy = false, real = null, realism = null, uSound = null; const kitGeo = {}, kitOnly = (t, k) => kitGeo[t + k] ||= trafficGeometry(t, k, TYPES[t], SPEC[t], true);
 const uNote = (t, p) => { const e = $('uNote'); e.classList.toggle('on', !!t); if (t) { e.firstElementChild.textContent = t; e.style.setProperty('--p', p || 0); } };
 async function wantUltra() {
-  if (opt.gfx !== 'ultra') { if (uOn) { uOn = false; ultra.leave(); realism(false); A.swap(null); resize(); } return; } if (uOn || uBusy) return; uBusy = true; uNote('Getting Ultra ready', 0);
-  try { const [{ Ultra }, { Real }, cr, snd] = await Promise.all(['./ultra.js', './real.js', './crash.js', './ultra-sound.js'].map(f => import(f))); ultra ||= new Ultra(renderer); real ||= new Real(); realism = cr.realism; if (!uSound) { const bank = snd.prepare(); snd.warm(bank, save.evo); uSound = { make: k => snd.ultraSound(k, bank) }; } await ultra.load(save.evo, W.biomeAt(P.s).a.name, p => uNote('Getting Ultra ready', p)); await ultra.model(CARS[save.evo].id); renderer.S.prog = null; renderer.units.length = 0; if (opt.gfx === 'ultra') { uOn = true; real.reset(); realism(true); resize(); } } catch (e) { console.warn('Ultra could not start:', e); opt.gfx = 'high'; store(); drawSettings(); resize(); toast('Ultra needs a newer graphics chip. Back to High.', 'hint', 3600); }
+  if (opt.gfx !== 'ultra') { if (uOn) { uOn = false; ultra.leave(); uP = ultra.P; ultra = null; realism(false); A.swap(null); resize(); } return; } if (uOn || uBusy) return; uBusy = true; uNote('Getting Ultra ready', 0);
+  try { const [{ Ultra }, { Real }, cr, snd] = await Promise.all(['./ultra.js', './real.js', './crash.js', './ultra-sound.js'].map(f => import(f))); ultra ||= new Ultra(renderer, uP); real ||= new Real(); realism = cr.realism; if (!uSound) { const bank = snd.prepare(); snd.warm(bank, save.evo); uSound = { make: k => snd.ultraSound(k, bank) }; } await ultra.load(save.evo, W.biomeAt(P.s).a.name, p => uNote('Getting Ultra ready', p)); await ultra.model(CARS[save.evo].id); renderer.S.prog = null; renderer.units.length = 0; if (opt.gfx === 'ultra') { uOn = true; real.reset(); realism(true); resize(); } else { ultra.leave(); uP = ultra.P; ultra = null; } } catch (e) { console.warn('Ultra could not start:', e); opt.gfx = 'high'; store(); drawSettings(); resize(); toast('Ultra needs a newer graphics chip. Back to High.', 'hint', 3600); }
   uBusy = false; uNote('');
 }
 function ultraFrame(sc, cam) {
