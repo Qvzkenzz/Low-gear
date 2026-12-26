@@ -31,7 +31,7 @@ const Z = {
   'Event Horizon': { sky: 'hole', el: 24, S: 2.6, c: [1, .72, .52], A: .22, E: .84, f: .0002, star: 1, g: [[17, 15, 17, .22], [.32, .12, 14], [2.6, 2.2, 3.4], [2.4, 2.1, 3.0]] }
 };
 const STUDIO = { sky: 'storm', el: 50, S: 1.7, c: [1, .94, .86], A: .34, E: .62, f: 0, g: Z['Moon Base'].g };
-const HDS = new Set(['PINE', 'PINESNOW', 'TREE', 'BIRCH', 'PALM', 'BUSH', 'FLOWERS', 'TUFT', 'BLOSSOM', 'ROCK', 'BOULDER', 'MARSROCK', 'MOONROCK', 'ROCKSEA', 'ASTEROID', 'ASTEROIDB', 'SNOWBANK']), RESIZE = { SNOWBANK: .95, ROCK: 1.5, ROCKSEA: 1.1, MOONROCK: 1.5, MARSROCK: 1.3, ASTEROID: 2.4, ASTEROIDB: 2.2 };
+const HDS = new Set(['PINE', 'PINESNOW', 'TREE', 'BIRCH', 'PALM', 'BUSH', 'FLOWERS', 'TUFT', 'BLOSSOM', 'ROCK', 'BOULDER', 'MARSROCK', 'MOONROCK', 'ROCKSEA', 'ASTEROID', 'ASTEROIDB', 'SNOWBANK', 'HOUSEA', 'HOUSEB']), RESIZE = { SNOWBANK: .95, ROCK: 1.5, ROCKSEA: 1.1, MOONROCK: 1.5, MARSROCK: 1.3, ASTEROID: 2.4, ASTEROIDB: 2.2 };
 const TIERS = [.5, .58, .66, .75, .85, 1], CASC = [[13, 9], [42, 33], [135, 104]];
 /* pictures, on every browser: older ones do not take options, or do not crop */
 const cut = async (b, ...a) => { try { return await createImageBitmap(b, ...a, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); } catch { try { return await createImageBitmap(b, ...a); } catch { const i = new Image(); i.src = URL.createObjectURL(b); await i.decode(); URL.revokeObjectURL(i.src); if (!a.length) return i; const c = document.createElement('canvas'); c.width = a[2]; c.height = a[3]; c.getContext('2d').drawImage(i, -a[0], -a[1]); return c; } } };

@@ -52,6 +52,8 @@ if(kd==1){ alb*=.52; me=.40; r=.25; float big=vn(vO.xz*3.+vO.y*2.)*.5+vn(vO.zy*9
 if(kd==5){ float s=abs(fract(atan(vO.y,vO.z)*9.)-.5); alb*=.75+.5*vn(vO.yz*22.); r=.86+.1*vn(vO.zy*40.); }
 if(kd==6){ vec2 g=vec2(vO.x+vO.y,vO.z+vO.y*.5)*160.; float w=mod(floor(g.x)+floor(g.y),2.); alb*=mix(.55,1.5,w); r=mix(.24,.38,w); }
 if(kd==2){ coat=0.; ao=1.; }
+if(kd==8){ float id=fract(vU.x*3.7+dot(vC,vec3(3.1,5.7,9.3))),on=smoothstep(0.,.06,amb.w*.74-id); em+=mix(vec3(1.,.52,.20),vec3(1.,.78,.50),fract(id*9.7))*on*(.16+.34*vU.y)*(.55+.6*fract(id*5.3)); }
+if(kd==9){ alb=mix(vC*.70,alb,.32)*(.82+.18*vn(vW.xz*.4+vW.y*.55))*mix(.60,1.,smoothstep(-.3,1.5,vO.y+.7*vn(vW.xz*2.6+vW.y))); }
 if(vCr>.012){ float k=smoothstep(.012,.22,vCr),s=vn(vO.xy*17.+vO.z*9.)*.6+vn(vO.zy*41.)*.4,sc=smoothstep(.62-.5*k,.70-.5*k,s); if(kd==1||kd==6){ alb=mix(alb,vec3(.30,.29,.28),sc*.9); me=mix(me,.85,sc); r=mix(r,.42+.3*s,sc); coat*=1.-max(sc,k*.6); alb*=1.-.35*k*vn(vO.yz*6.); n=normalize(n+(vec3(vn(vO.yz*24.),vn(vO.xz*24.),vn(vO.xy*24.))-.5)*k*.55); }
  else if(kd==2){ vec2 q=(abs(n.y)>.6?vO.xz:abs(n.x)>.7?vO.zy:vO.xy)*vec2(13.); vec2 gi=floor(q),gf=fract(q); float d1=9.,d2=9.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 o=vec2(x,y),e=o+vec2(h21(gi+o),h21(gi+o+31.))-gf; float d=dot(e,e); if(d<d1){ d2=d1; d1=d; } else if(d<d2) d2=d; } float ck=1.-smoothstep(.0,.05,sqrt(d2)-sqrt(d1)); alb=mix(alb,vec3(.62,.68,.70),max(ck,.35*k)*smoothstep(.02,.08,vCr)); r=mix(r,.55,max(ck,.5*k)); }
  else { alb*=1.-.4*k; r=mix(r,.7,k); } }
@@ -61,7 +63,7 @@ float wet=misc.x*smoothstep(.2,.9,n.y); r=mix(r,r*.35,wet*step(.3,r)); alb*=1.-.
 put(alb,ao,n,clamp(r,.03,1.),me,coat,tr,em,vA,vB); }`;
 /* signs: a picture on a plate */
 export const signVS = COMMON + `layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aU; uniform mat4 uM; out vec3 vN,vW; out vec2 vU; out vec4 vA,vB; void main(){ vec4 w=uM*vec4(aP,1.); vW=w.xyz; vN=mat3(uM)*aN; vU=aU; gl_Position=VP*w; vA=NVP*w; vB=PVP*w; }`;
-export const signFS = COMMON + GOUT + `in vec3 vN,vW; in vec2 vU; in vec4 vA,vB; uniform sampler2D tMap; uniform float uGlow,uCut; void main(){ vec4 t=texture(tMap,vU); if(uCut>0.&&t.a<.45) discard; vec3 n=normalize(vN)*(gl_FrontFacing?1.:-1.); float dirt=.82+.18*vn(vW.xy*4.); put(t.rgb*dirt,1.,n,.38,0.,.3,0.,t.rgb*uGlow,vA,vB); }`;
+export const signFS = COMMON + GOUT + `in vec3 vN,vW; in vec2 vU; in vec4 vA,vB; uniform sampler2D tMap; uniform float uGlow,uCut; void main(){ vec4 t=texture(tMap,vU); if(uCut>0.&&t.a<.45) discard; vec3 n=normalize(vN)*(gl_FrontFacing?1.:-1.); float dirt=.82+.18*vn(vW.xy*4.); if(!gl_FrontFacing&&uGlow<=0.){ put(vec3(.30,.31,.32)*dirt,1.,n,.46,.55,0.,0.,vec3(0.),vA,vB); return; } put(t.rgb*dirt,1.,n,.38,0.,.3,0.,t.rgb*uGlow,vA,vB); }`;
 /* ---------- land and road ---------- */
 export const landVS = COMMON + `layout(location=0) in vec3 aP; layout(location=1) in vec2 aN; layout(location=2) in vec4 aS; layout(location=3) in vec4 aZ; uniform vec3 uO; uniform float uJ; out vec3 vW,vN; out vec4 vS,vZ,vA,vB; void main(){ vec4 w=vec4(aP+uO,1.); vW=w.xyz; vN=octD(aN); vS=aS; vZ=aZ; gl_Position=VP*w; vA=NVP*w; vB=PVP*w; }`;
 export const landFS = COMMON + GOUT + TRI + `in vec3 vW,vN; in vec4 vS,vZ,vA,vB; uniform sampler2D tRA,tRN; uniform vec4 uGA[4],uGB[4]; uniform vec3 uO; uniform float uJ; uniform vec3 uStud;
