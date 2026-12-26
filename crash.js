@@ -1,7 +1,9 @@
 // Crash simulation. Rigid bodies with plastic crumple zones, solved 240 times a second.
 // Space: x = across the road, y = up from the road surface, z = -distance down the hill. The road is flat here; slope and bends arrive as forces.
 const NX = 4, NY = 4, NZ = 9, NN = NX * NY * NZ, id = (i, j, k) => i + NX * (j + NY * k);
-const cl = (v, a, b) => v < a ? a : v > b ? b : v, G = 13;
+const cl = (v, a, b) => v < a ? a : v > b ? b : v; let G = 13, HZ = 240;
+/* Ultra graphics uses true gravity and twice as many steps; everything else keeps the originals */
+export function realism(on) { G = on ? 9.81 : 13; HZ = on ? 480 : 240; }
 
 /* ---------- shapes ---------- */
 /* a car hull: a 4x4x9 lattice of points fitted to the real mesh, so bonnets, cabins and boots collide where you see them */
@@ -89,7 +91,7 @@ export class Crash {
   remove(b) { const i = this.bodies.indexOf(b); if (i >= 0) this.bodies.splice(i, 1); }
   contact() { return this.c[this.n] ||= { a: null, b: null, p: [0, 0, 0], n: [0, 0, 0], t: [0, 0, 0], s: [0, 0, 0], ra: [0, 0, 0], rb: [0, 0, 0], la: [0, 0, 0], lb: [0, 0, 0] }; }
   step(dt) {
-    this.events.length = 0; if (!(dt > 0)) return; const B = this.bodies, n = Math.max(1, Math.ceil(dt * 240 - 1e-6)), h = dt / n, pairs = [];
+    this.events.length = 0; if (!(dt > 0)) return; const B = this.bodies, n = Math.max(1, Math.ceil(dt * HZ - 1e-6)), h = dt / n, pairs = [];
     for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], b = B[j]; if (!(a.dyn || b.dyn || a.active || b.active) || a.solo || b.solo || a.ghost > 0 && b.active || b.ghost > 0 && a.active) continue; if (a.asleep && b.asleep) continue; const r = a.shape.r + b.shape.r + .3 + Math.hypot(a.v[0] - b.v[0], a.v[2] - b.v[2]) * dt; if ((a.p[0] - b.p[0]) ** 2 + (a.p[2] - b.p[2]) ** 2 < r * r) pairs.push(a, b); }
     for (const b of B) { b.dv = 0; if (b.ghost > 0) b.ghost -= dt; }
     for (let i = 0; i < n; i++) this.sub(h, pairs);

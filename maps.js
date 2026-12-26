@@ -1,5 +1,5 @@
 // What stands between the maps, and what lives in them: the four gates, shoals, flocks, whales, airships, saucers.
-import * as THREE from 'three';
+import * as THREE from './stage.js';
 import * as W from './world.js';
 import * as F from './gfx.js';
 const { place, roadY, heading, lerp, clamp, rnd, hash } = W, V3 = THREE.Vector3;

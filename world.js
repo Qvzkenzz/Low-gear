@@ -1,5 +1,5 @@
 // The hill itself: road path, slopes, biomes, terrain chunks, junctions and scenery.
-import * as THREE from 'three';
+import * as THREE from './stage.js';
 
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const lerp = (a, b, t) => a + (b - a) * t;

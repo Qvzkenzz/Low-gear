@@ -62,9 +62,13 @@ export function wake(ctx) {
 const loop = (b, to, rate = 1) => { const s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.playbackRate.value = rate; s.connect(to); s.start(0, Math.random() * b.duration); return s; };
 export function setLevels(hard) { if (!ac) return; const f = (p, v) => hard ? p.value = v : set(p, v); f(sfx.gain, levels.sound); f(amb.gain, levels.sound); f(mus.gain, levels.music * .62); }
 export function hush(on) { if (quiet) { if (on) quiet.pause(); else { const p = quiet.play(); p && p.catch(() => { }); } } if (!ac || !ac.suspend) return; (on ? ac.suspend() : ac.resume()).catch(() => {}); }
+/* Ultra graphics brings its own engine, tyre and crash sounds */
+let U = null; export const live = { rpm: 900, thr: 1, shift: 0, gear: 1, thud: 0, wet: 0, snow: 0, fly: 0, dry: 0 };
+export const kit = () => ac && { ac, sfx, rev, gain, filt, loop, shot, render, noiseHit, partials, set, buf, E, sweep, R };
+export const swap = u => { if (U && !u) U.off(); U = u; };
 let lastGear = 1, cut = 0, kitV = 0, roadV = 0, windV = 0;
 export function drive(v, on, slip, scr, rough, air, brake) {
-  if (!ac) return; kitV = on ? v : 0; const g = gearOf(v), t = now(); if (g.gear !== lastGear) { cut = t + .11; lastGear = g.gear; } const shift = t < cut, load = shift ? .25 : brake ? .35 : 1;
+  if (!ac) return; kitV = on ? v : 0; if (U) { roadV = windV = 0; for (const k of ['g', 'airG', 'sqG', 'roadG', 'windG']) set(E[k].gain, 0, .04); U.drive(v, on, slip, scr, rough, air, brake, live); return; } const g = gearOf(v), t = now(); if (g.gear !== lastGear) { cut = t + .11; lastGear = g.gear; } const shift = t < cut, load = shift ? .25 : brake ? .35 : 1;
   const rpm = (air ? Math.min(1.08, g.rpm + .18) : g.rpm) + (rough ? (Math.random() - .5) * .16 * rough : 0), f = 34 + rpm * 118;
   for (const o of E.o) o.frequency.setTargetAtTime(f * o.k, t, shift ? .02 : .045); E.lfo.frequency.setTargetAtTime(f / 4, t, .05); set(E.lfoG.gain, 1.5 + rough * 9); set(E.f.frequency, 380 + rpm * 1900 * load + (air ? 500 : 0), .04); set(E.b.frequency, 150 + rpm * 260); set(E.g.gain, on ? (.13 + rpm * .1) * (.5 + load * .5) * (rough > .5 && Math.random() < .3 ? .4 : 1) : 0, .035); set(E.airG.gain, on ? rpm * .22 * load : 0); set(E.air.frequency, 500 + rpm * 1900);
   windV = on ? Math.min(.26, v * v * .00016) * (air ? 1.5 : 1) : 0; if (!env_.map) set(E.windG.gain, windV, .12); set(E.wind.frequency, 260 + v * 26, .1); roadV = on && !air ? Math.min(.5, v * .014) : 0; if (!env_.map) set(E.roadG.gain, roadV, .04); set(E.road.frequency, 120 + v * 7);
@@ -92,7 +96,7 @@ function air(f0, f1, d, v, q, p0, p1, at = 0) { if (!ac) return; const t = now()
 const bell = (n, v, at = 0, d = .5) => { sweep('sine', N(n), N(n), d, v, at, null, .5); sweep('sine', N(n) * 2.01, N(n) * 2, d * .45, v * .4, at); sweep('triangle', N(n) * 3.99, N(n) * 3.98, d * .16, v * .22, at); };
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
 export const play = {
-  crash(p = .5, pan = 0, kind) { p = Math.min(1, p); const m = { HAY: 'hay', BOULDER: 'rock', URCHIN: 'rock', HAILBALL: 'rock', METEOR: 'rock', CHEST: 'wood', CRATE: 'wood', BARREL: 'wood', BARRIER: 'wood', SIGN: 'clink' }[kind]; if (m) shot(buf[m], .55 + p * .5, { pan, rev: .25 }); shot(buf.crash, (m ? .25 : .38) + p * .75, { pan, rate: 1.22 - p * .42 + R(-.05, .05), rev: .3 + p * .35 }); if (p > .32) shot(buf.glass, .1 + p * .34, { pan: pan * .6, at: .03, rev: .4 }); if (p > .5) sweep('sine', 88, 28, .55, .75 * p); if (p > .2) for (let i = 0; i < p * 6; i++) shot(buf.clink, R(.05, .2), { pan: R(-.8, .8), at: R(.25, 1.1), rev: .3 }); },
+  crash(p = .5, pan = 0, kind) { p = Math.min(1, p); if (U && U.crash(p, pan, kind)) return; const m = { HAY: 'hay', BOULDER: 'rock', URCHIN: 'rock', HAILBALL: 'rock', METEOR: 'rock', CHEST: 'wood', CRATE: 'wood', BARREL: 'wood', BARRIER: 'wood', SIGN: 'clink' }[kind]; if (m) shot(buf[m], .55 + p * .5, { pan, rev: .25 }); shot(buf.crash, (m ? .25 : .38) + p * .75, { pan, rate: 1.22 - p * .42 + R(-.05, .05), rev: .3 + p * .35 }); if (p > .32) shot(buf.glass, .1 + p * .34, { pan: pan * .6, at: .03, rev: .4 }); if (p > .5) sweep('sine', 88, 28, .55, .75 * p); if (p > .2) for (let i = 0; i < p * 6; i++) shot(buf.clink, R(.05, .2), { pan: R(-.8, .8), at: R(.25, 1.1), rev: .3 }); },
   boom() { shot(buf.boom, 1.0, { rate: .95, rev: .5 }); shot(buf.crash, .8, { rate: .7, rev: .6 }); shot(buf.glass, .4, { at: .06, rev: .6 }); },
   knock() { shot(buf.hollow, .6, { rev: .12 }); }, clink(p) { shot(buf.clink, R(.05, .13), { pan: p, rev: .2 }); }, glass() { shot(buf.glass, .42, { rev: .35 }); },
   pop() { shot(buf.hollow, .32, { rate: 1.7 }); shot(buf.wood, .24, { rate: 1.3, at: .05 }); }, whoosh(p = 1, pan = 0) { air(520 + p * 700, 190, .16 + .3 * p, .75 * p, 1.1, pan * .5, pan); air(2600, 700, .22 * p + .1, .16 * p, .8, pan * .3, pan); },
@@ -122,6 +126,7 @@ export const play = {
 const CH = [[0, 7, 12, 15, 19], [-4, 8, 12, 15, 20], [3, 10, 15, 19, 22], [-2, 10, 14, 17, 22]], KEYS = [45, 47, 50, 48, 45, 48, 50, 45, 43, 41, 50, 52, 45, 47, 48, 43, 45, 47, 41, 44], ARP = [1, 3, 2, 4, 3, 2, 4, 3, 1, 3, 2, 4, 3, 4, 2, 3], BASS = [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0], LEAD = [19, -1, -1, 17, -1, 15, -1, -1, 12, -1, 15, -1, 17, -1, -1, -1, 22, -1, -1, 19, -1, 17, -1, 15, 17, -1, -1, -1, 15, -1, 12, -1];
 function synth(type, n, t, d, v, cutoff, to, det = 0) { const f = filt('lowpass', cutoff, 1.2, null), g = gain(0, to); f.connect(g); f.frequency.setValueAtTime(cutoff, t); f.frequency.exponentialRampToValueAtTime(Math.max(120, cutoff * .35), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .006); g.gain.setTargetAtTime(0, t + d * .55, d * .22); for (const q of det ? [-det, det] : [0]) { const o = osc(type, N(n), f); o.detune.value = q; o.start(t); o.stop(t + d * 1.9); } }
 const drum = (b, t, v, to = mus) => { const s = ac.createBufferSource(); s.buffer = b; s.connect(gain(v, to)); s.start(t); };
+for (const k in play) { const f = play[k]; play[k] = (...x) => ac ? f.apply(play, x) : undefined; }   // silent until the first touch wakes the sound
 export const key = z => { zoneK = z; };
 let side_, echo;
 export function music(playing, pace = 0) {

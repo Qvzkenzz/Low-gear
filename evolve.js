@@ -1,5 +1,5 @@
 // The evolution: your car comes apart on the turntable, folds into light, and the next one builds itself out of it.
-import * as THREE from 'three';
+import * as THREE from './stage.js';
 import * as F from './gfx.js';
 import { makeCar, CARS } from './convert.js';
 import { clamp, lerp, smooth, rnd } from './world.js';
