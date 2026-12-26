@@ -1,9 +1,9 @@
 // Crash simulation. Rigid bodies with plastic crumple zones, solved 240 times a second.
 // Space: x = across the road, y = up from the road surface, z = -distance down the hill. The road is flat here; slope and bends arrive as forces.
 const NX = 4, NY = 4, NZ = 9, NN = NX * NY * NZ, id = (i, j, k) => i + NX * (j + NY * k);
-const cl = (v, a, b) => v < a ? a : v > b ? b : v; let G = 13, HZ = 240;
+const cl = (v, a, b) => v < a ? a : v > b ? b : v; let G = 13, HZ = 240, REAL = false;
 /* Ultra graphics uses true gravity and twice as many steps; everything else keeps the originals */
-export function realism(on) { G = on ? 9.81 : 13; HZ = on ? 480 : 240; }
+export function realism(on) { G = on ? 9.81 : 13; HZ = on ? 480 : 240; REAL = on; }
 
 /* ---------- shapes ---------- */
 /* a car hull: a 4x4x9 lattice of points fitted to the real mesh, so bonnets, cabins and boots collide where you see them */
@@ -156,7 +156,7 @@ export class Crash {
       const c = C[i], { a, b, p, n: N } = c; for (let k = 0; k < 3; k++) { c.ra[k] = p[k] - a.p[k]; if (b) c.rb[k] = p[k] - b.p[k]; } const V = this.rel(c), vn = V[0] * N[0] + V[1] * N[1] + V[2] * N[2]; let tx = V[0] - vn * N[0], ty = V[1] - vn * N[1], tz = V[2] - vn * N[2], l = Math.hypot(tx, ty, tz); c.slide = l; if (l < 1e-4) { tx = N[1]; ty = -N[0]; tz = 0; l = Math.hypot(tx, ty) || (tx = 1, 1); } c.t[0] = tx / l; c.t[1] = ty / l; c.t[2] = tz / l; const t = c.t; c.s[0] = N[1] * t[2] - N[2] * t[1]; c.s[1] = N[2] * t[0] - N[0] * t[2]; c.s[2] = N[0] * t[1] - N[1] * t[0];
       const K = q => { const m = effm(a, c.ra[0], c.ra[1], c.ra[2], q) + (b ? effm(b, c.rb[0], c.rb[1], c.rb[2], q) : 0); return m > 1e-9 ? 1 / m : 0; }; c.mn = K(N); c.mt = K(c.t); c.ms = K(c.s); c.jn = c.jt = c.js = 0; c.goal = (vn < -1.6 ? -c.e * vn : 0) + cl((c.d - .012) * (c.type === 1 ? 14 : 26), 0, c.type === 1 ? 1.3 : 2.2);
       // the most this patch of metal can resist before it folds
-      let F = 1e9; const lim = (q, L, sg) => { if (!q || !q.D || c.d < .002) return; const R = q.R, d = [sg * (R[0] * N[0] + R[3] * N[1] + R[6] * N[2]), sg * (R[1] * N[0] + R[4] * N[1] + R[7] * N[2]), sg * (R[2] * N[0] + R[5] * N[1] + R[8] * N[2])], u = crushAt(q, L[0], L[1], L[2]) / crushMax(q.shape, L[2], d), dir = Math.abs(d[2]) > .6 ? (Math.abs(L[2]) / q.shape.hl > .45 ? 1 : 2) : Math.abs(d[1]) > .6 ? .8 : .8; if (u < .97) F = Math.min(F, q.shape.F * dir * (1 + 5 * u * u * u) * h / c.N); };
+      let F = 1e9; const lim = (q, L, sg) => { if (!q || !q.D || c.d < .002 && !(REAL && b)) return; const R = q.R, d = [sg * (R[0] * N[0] + R[3] * N[1] + R[6] * N[2]), sg * (R[1] * N[0] + R[4] * N[1] + R[7] * N[2]), sg * (R[2] * N[0] + R[5] * N[1] + R[8] * N[2])], u = crushAt(q, L[0], L[1], L[2]) / crushMax(q.shape, L[2], d), dir = Math.abs(d[2]) > .6 ? (Math.abs(L[2]) / q.shape.hl > .45 ? 1 : 2) : Math.abs(d[1]) > .6 ? .8 : .8; if (u < .97) F = Math.min(F, q.shape.F * dir * (REAL && b ? 1.4 + 13 * u * u * u : 1 + 5 * u * u * u) * h / c.N); else if (REAL && b) F = Math.min(F, q.shape.F * dir * 26 * h / Math.min(c.N, 3)); };
       lim(a, c.la, 1); if (b) lim(b, c.lb, -1); c.F = F;
     }
     for (let it = 0; it < 9; it++) for (let i = 0; i < n; i++) {
