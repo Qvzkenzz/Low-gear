@@ -174,6 +174,7 @@ input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px
   <div class="acts"><button class="btn go first" data-go="resume">Keep driving</button><div class="pair"><button class="btn" data-go="settings">Settings</button><button class="btn" data-go="home">End run</button></div></div>
 </section>
 <div id="uNote" role="status"><span></span><i></i></div>
-<script type="module" src="./game.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<script type="module">let ultra = false; try { ultra = JSON.parse(localStorage.getItem('lowgear.v1')).set.gfx === 'ultra'; } catch { } if (ultra) import('./game.js'); else import('./classic/game.js');</script>
 </body>
 </html>
