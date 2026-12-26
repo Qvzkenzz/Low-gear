@@ -1,5 +1,5 @@
 // The cars you can evolve through, and what they turn into: submarine, jet and rocket kits that fold out of the bodywork.
-import * as THREE from './stage.js';
+import * as THREE from 'three';
 import * as F from './gfx.js';
 import { bend } from './crash.js';
 import { clamp, lerp, smooth } from './world.js';
@@ -76,12 +76,12 @@ export class Rig {
 }
 
 /* ---------- traffic: the same idea welded into one mesh per vehicle and map ---------- */
-export function trafficGeometry(type, kind, [hl, hw, h], [wx, wz], kitOnly) {
+export function trafficGeometry(type, kind, [hl, hw, h], [wx, wz]) {
   const big = h > 3, list = [[F.geometry(type, undefined, false, /^(Tire|Rim)$/), null]], P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), E = new THREE.Euler();
   const put = (n, x, y, z, sx, sy = sx, sz = sx, rz = 0) => list.push([geo(n), new THREE.Matrix4().compose(P.set(x, y, z), Q.setFromEuler(E.set(0, 0, rz)), S.set(sx, sy, sz))]), both = f => { f(1); f(-1); }, u = big ? 1.5 : 1, y = big ? .95 : .7;
   if (kind === 'sub') { both(q => put('SUBPOD', q * (hw + .02), .42 * u, .05, .74 * u * q, .74 * u, hl / 2.05 * .86)); put('SUBDUCT', 0, y, hl + .16, .86 * u); put('SUBPROP', 0, y, hl + .12, .86 * u); if (type !== 'BUS' && type !== 'LORRY' && type !== 'PICKUP') put('SUBTOP', 0, h - .1, .1, .7); }
   else if (kind === 'jet') { both(q => { put('JETPOD', q * (hw + .02), y + .1, hl * .62, .82 * u * q, .82 * u, .9 * u); put('JETTAIL', q * hw * .68, big ? h - .1 : type === 'PICKUP' ? .95 : h * .62, hl * .82, .8 * u * q, .85 * u, .8 * u, -.18 * q); put('JETWING', q * (hw - .06), big ? .9 : .62, 0, .3 * q, .9, .8); }); }
   else { both(q => put('STARBOOST', q * (hw + .06), y - .06, hl * .34, .8 * u * q, .8 * u, .92 * u)); put('STARNOZ', 0, y, hl + .02, .82 * u); if (!big && type !== 'PICKUP') put('STARDISH', 0, h - .08, .2, .72); }
   for (const x of [-1, 1]) for (const z of [-1, 1]) put(DISC[kind], x * wx * .92, .2, z * wz, big ? 1.15 : .92);
-  if (kitOnly) list.shift(); return F.weld(list);
+  return F.weld(list);
 }

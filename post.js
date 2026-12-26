@@ -1,5 +1,5 @@
 // The final picture: HDR scene -> bloom -> sun rays -> one composite pass (speed blur, shockwave, colour grade, tone map, vignette).
-import * as THREE from './stage.js';
+import * as THREE from 'three';
 const VS = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const tri = new THREE.BufferGeometry();
 tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); tri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));

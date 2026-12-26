@@ -1,11 +1,9 @@
 // Rendering helpers: model unpacking, shared materials, instanced scenery, particles, glows, sky and signs.
-import * as THREE from './stage.js';
+import * as THREE from 'three';
 import * as M1 from './models.js';
 import * as M2 from './models2.js';
 import { rnd, hash } from './world.js';
 import { bend, LAT } from './crash.js';
-import { MATS, LEGACY } from './ultra-data.js';
-const MID = Object.fromEntries(LEGACY.map((m, i) => [m[0], MATS.length + i]));
 
 /* ---------- unpack the Blender models (with their baked soft shading) ---------- */
 const COLORS = { ...M2.COLORS, ...M1.COLORS }, ROUGH = { ...M2.ROUGH, ...M1.ROUGH }, PARTS = { ...M1.PARTS, ...M2.PARTS }, RAW = [M1.DATA, M2.DATA].map(d => Uint8Array.from(atob(d), ch => ch.charCodeAt(0)).buffer);
@@ -13,28 +11,28 @@ const LIGHT = (mat, part) => mat === 'Head' ? 1 : mat === 'Tail' ? 2 : mat === '
 const GREEN = /TREE|PINE|PALM|BUSH|TUFT|BIRCH|FLOWERS|KELP|SEAGRASS|CORALFAN|BLOSSOM/, SHINE = { Paint: .2, Glass: .06, Chrome: .12, Rim: .22, Black: .5, Trim: .28 };
 /* parts: which named pieces; own: leave each piece at its own origin; skip: materials to leave out */
 export function geometry(name, parts = Object.keys(PARTS[name]), own = false, skip) {
-  const p = [], col = [], m = [], idx = [], code = [], mats = [], green = GREEN.test(name), raw = RAW[M1.PARTS[name] ? 0 : 1]; let base = 0;
+  const p = [], col = [], m = [], idx = [], code = [], green = GREEN.test(name), raw = RAW[M1.PARTS[name] ? 0 : 1]; let base = 0;
   for (const k of parts) {
     const q = PARTS[name][k], v = new Int16Array(raw, q.v[0], q.v[1] * 3), ix = new Uint16Array(raw, q.i[0], q.i[1]), ao = new Uint8Array(raw, q.a, q.v[1]), map = skip ? new Int32Array(q.v[1]).fill(-1) : null; let n0 = 0, n1 = 0;
     for (const [mat, n] of q.m) {
       if (skip && skip.test(mat)) { n0 += n; continue; }
       const paint = mat === 'Paint' || mat === 'Leaf', c = paint ? [1, 1, 1] : COLORS[mat], lt = LIGHT(mat, name === 'STORMCLOUD' ? 'bolt' : k) || (green && !/Bark|White|Black|Wood|Abyss/.test(mat) ? 7 : 0), cd = mat === 'Paint' ? 1 : mat === 'Glass' ? 2 : /Tire|Rim|Chrome|Dark/.test(mat) ? 3 : lt && lt < 5 ? 4 : mat === 'Black' ? 5 : mat === 'White' || mat === 'Yellow' ? 6 : 0, sh = SHINE[mat] ?? ROUGH[mat];
-      for (let i = 0; i < n; i++, n0++) { if (map) map[n0] = n1++; for (let a = 0; a < 3; a++) p.push(v[n0 * 3 + a] * q.s + (own ? 0 : q.o[a])); code.push(cd); mats.push(MID[mat]); col.push(c[0], c[1], c[2]); m.push(lt, sh, paint ? 1 : 0, ao[n0] / 255); }
+      for (let i = 0; i < n; i++, n0++) { if (map) map[n0] = n1++; for (let a = 0; a < 3; a++) p.push(v[n0 * 3 + a] * q.s + (own ? 0 : q.o[a])); code.push(cd); col.push(c[0], c[1], c[2]); m.push(lt, sh, paint ? 1 : 0, ao[n0] / 255); }
     }
     if (map) { for (let i = 0; i < ix.length; i += 3) if (map[ix[i]] >= 0 && map[ix[i + 1]] >= 0 && map[ix[i + 2]] >= 0) idx.push(map[ix[i]] + base, map[ix[i + 1]] + base, map[ix[i + 2]] + base); base += n1; } else { for (const i of ix) idx.push(i + base); base += q.v[1]; }
   }
-  const g = pack(p, col, m, idx, code, mats); g.userData.model = name; g.userData.parts = parts; return g;
+  return pack(p, col, m, idx, code);
 }
-function pack(p, col, m, idx, code, mats) {
+function pack(p, col, m, idx, code) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute('aM', new THREE.Float32BufferAttribute(m, 4)); g.setIndex(idx); g.userData.code = Uint8Array.from(code); g.userData.mats = Uint8Array.from(mats); g.computeVertexNormals(); g.computeBoundingSphere(); return g;
+  g.setAttribute('aM', new THREE.Float32BufferAttribute(m, 4)); g.setIndex(idx); g.userData.code = Uint8Array.from(code); g.computeVertexNormals(); g.computeBoundingSphere(); return g;
 }
 /* several models welded into one: list of [geometry, matrix] */
 export function weld(list) {
-  const p = [], col = [], m = [], idx = [], code = [], mats = [], v = new THREE.Vector3(); let base = 0;
-  for (const [g, M4] of list) { const a = g.attributes.position.array, n = a.length / 3, flip = M4 && M4.determinant() < 0, ix = g.index.array; for (let i = 0; i < n; i++) { v.set(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]); if (M4) v.applyMatrix4(M4); p.push(v.x, v.y, v.z); } for (const x of g.attributes.color.array) col.push(x); for (const x of g.attributes.aM.array) m.push(x); for (const x of g.userData.code) code.push(x); for (const x of g.userData.mats) mats.push(x); for (let i = 0; i < ix.length; i += 3) flip ? idx.push(ix[i] + base, ix[i + 2] + base, ix[i + 1] + base) : idx.push(ix[i] + base, ix[i + 1] + base, ix[i + 2] + base); base += n; }
-  return pack(p, col, m, idx, code, mats);
+  const p = [], col = [], m = [], idx = [], code = [], v = new THREE.Vector3(); let base = 0;
+  for (const [g, M4] of list) { const a = g.attributes.position.array, n = a.length / 3, flip = M4 && M4.determinant() < 0, ix = g.index.array; for (let i = 0; i < n; i++) { v.set(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]); if (M4) v.applyMatrix4(M4); p.push(v.x, v.y, v.z); } for (const x of g.attributes.color.array) col.push(x); for (const x of g.attributes.aM.array) m.push(x); for (const x of g.userData.code) code.push(x); for (let i = 0; i < ix.length; i += 3) flip ? idx.push(ix[i] + base, ix[i + 2] + base, ix[i + 1] + base) : idx.push(ix[i] + base, ix[i + 1] + base, ix[i + 2] + base); base += n; }
+  return pack(p, col, m, idx, code);
 }
 export const origin = (name, part) => PARTS[name][part].o;
 
@@ -46,8 +44,49 @@ export const SKY = `uniform float uNight,uT,uWet,uSnow,uCloud,uSea,uStar; unifor
   float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y); }
   float caus(vec2 p){ float t=uT*.5; vec2 w=vec2(ns(p*.7+t*.3),ns(p*.7+9.-t*.25))*1.6; float a=ns(p+w+vec2(t*.5,t*.3)),b=ns(p*1.35-w-vec2(t*.35,t*.5)+5.); return pow(max(0.,1.-abs(a-b)*2.1),7.); }   // sunlight folded by the waves above
   vec3 skyc(vec3 d){ float y=max(0.,d.y); vec3 c=mix(mix(uHor,uMid,smoothstep(0.,.21,y)),uTop,smoothstep(.1,.72,y)); float s=max(0.,dot(d,uSun)); return c+uSunC*(pow(s,6.)*.2+pow(s,40.)*.34)*(1.-uNight*.65); }`;
-/* which ready-made program a material uses (shaders.js), and the live values it shares with everything else */
-const patch = (mat, u, kind = 'prop') => { mat.kind = kind; mat.extra = { ...u, ...U }; return mat; };
+function patch(mat, u, kind = 'prop') {
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aM; varying vec4 vM; varying vec3 vW; uniform float uT;\n' + (u.uPaint ? 'uniform vec3 uPaint;' : ''))
+      .replace('#include <color_vertex>', `vM=aM; vColor=color;\n#ifdef USE_INSTANCING_COLOR\nif(aM.z>.5) vColor.rgb*=instanceColor.rgb;\n#endif\n${u.uPaint ? 'if(aM.z>.5) vColor*=uPaint;' : ''}`)
+      .replace('#include <project_vertex>', `vec4 wp0=vec4(transformed,1.);
+        #ifdef USE_INSTANCING
+        vec3 ip=instanceMatrix[3].xyz; if(aM.x>6.5&&aM.x<7.5){ float k=max(0.,position.y); float g=sin(uT*1.3+ip.x*.13+ip.z*.17)+.45*sin(uT*3.1+ip.x*.7+position.y*1.3); transformed.xz+=vec2(.022,.013)*g*pow(k,1.25); }
+        wp0=instanceMatrix*vec4(transformed,1.);
+        #endif
+        vW=(modelMatrix*wp0).xyz;
+        #include <project_vertex>`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vM; varying vec3 vW;' + SKY + (u.uL ? 'uniform vec4 uL;' : ''))
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vM.y;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float far=length(vW-cameraPosition);
+        ${kind === 'land' ? `float pud=0.; float grain=(1.-smoothstep(8.,46.,far));
+        if(vM.z>.5){ float d=vM.y*10.; float lx=abs(mod(abs(d)-.1,4.8)-2.4); float tr=exp(-pow((lx-.95)/.3,2.)); // tyre-polished tracks, oil line, grain, old repairs
+          float n=ns(vW.xz*.22)*.6+ns(vW.xz*.9)*.4; float asph=1.+(ns(vW.xz*26.)*.6+ns(vW.zx*61.)*.4-.5)*.34*grain+(n-.5)*.2;
+          if(vM.z<1.5){ asph*=1.-tr*.12-.07*exp(-lx*lx*14.); float cr=abs(ns(vW.xz*.55+3.)-.5); asph*=1.-.3*smoothstep(.012,.0,cr)*step(.72,ns(vW.xz*.05))*grain; } else asph=mix(1.,asph,.6)*(.82+.18*smoothstep(.3,.5,ns(vW.xz*3.)));
+          diffuseColor.rgb*=asph; pud=uWet*(.35+.65*smoothstep(.42,.62,ns(vW.xz*vec2(.13,.13))*.6+ns(vW.xz*.41)*.4)); diffuseColor.rgb*=1.-.5*pud; }
+        else { float n=ns(vW.xz*.09)*.55+ns(vW.xz*.45)*.45; diffuseColor.rgb*=.86+.28*n; diffuseColor.rgb*=1.+(ns(vW.xz*9.)-.5)*.16*grain; }` : ''}`)
+      .replace('#include <emissivemap_fragment>', `float lt=floor(vM.x+.5); vec3 ec=diffuseColor.rgb;
+        ${u.uL ? 'if(lt==1.) totalEmissiveRadiance+=ec*uL.x*2.2; else if(lt==2.) totalEmissiveRadiance+=ec*uL.y*vec3(2.6,.4,.3); else if(lt==3.) totalEmissiveRadiance+=ec*uL.z*2.; else if(lt==4.) totalEmissiveRadiance+=ec*uL.w*2.;' : ''}
+        if(lt==5.) totalEmissiveRadiance+=ec*vec3(1.,.86,.62)*(.05+uNight*2.4); else if(lt==6.) totalEmissiveRadiance+=ec*(.1+uNight*1.6); else if(lt==8.) totalEmissiveRadiance+=ec*(.75+uNight*1.35); else if(lt==9.){ if(h2(vec2(floor(uT*7.),floor(vW.x*.04)+floor(vW.z*.03)*7.))<.84) discard; totalEmissiveRadiance+=ec*4.; }${u.uL ? '' : ' else if(lt==1.) totalEmissiveRadiance+=ec*(.3+uNight*1.2);'}`)
+      .replace('#include <aomap_fragment>', `
+        vec3 V0=normalize(cameraPosition-vW), Nw=inverseTransformDirection(normal,viewMatrix); float ao=${kind === 'land' ? '1.' : 'vM.w'};
+        float cl=ns(vW.xz*.0105+uT*vec2(.017,.026))*.62+ns(vW.xz*.027+uT*vec2(.03,.04))*.38; float cs=mix(1.,.58+.42*smoothstep(.34,.54,cl),uCloud);   // clouds sail over the land
+        reflectedLight.indirectDiffuse*=mix(.28,1.,ao*ao); reflectedLight.directDiffuse*=cs*mix(.62,1.,ao); if(uSea>.01) reflectedLight.directDiffuse+=diffuseColor.rgb*uSunC*caus(vW.xz*.42+vW.y*.17)*uSea*(1.-uNight*.8)*(.25+.75*max(0.,Nw.y))*ao*.62;
+        ${u.uL ? `reflectedLight.directSpecular*=cs*ao; reflectedLight.indirectSpecular*=mix(.2,1.,ao);
+        float fr=pow(1.-saturate(dot(Nw,V0)),4.); reflectedLight.indirectSpecular+=skyc(reflect(-V0,Nw))*fr*.42*ao;` : ''}
+        ${kind === 'prop' ? 'if(lt==7.){ reflectedLight.directDiffuse+=diffuseColor.rgb*uSunC*pow(saturate(dot(-V0,uSun)),2.5)*.5*cs*(.4+.6*ao); } reflectedLight.indirectDiffuse+=uHor*pow(1.-saturate(dot(Nw,V0)),3.)*.09*ao;' : ''}
+        ${kind === 'land' ? `if(vM.z>.5){ vec3 n2=normalize(vec3(0.,1.,0.)+vec3(ns(vW.xz*6.+uT)-.5,0.,ns(vW.zx*6.-uT)-.5)*(.05+.03*pud)+(Nw-vec3(0.,1.,0.))*.8); vec3 rr=reflect(-V0,n2); rr.y=abs(rr.y); float F=.02+.98*pow(1.-saturate(dot(n2,V0)),4.); float s=max(0.,dot(rr,uSun));
+          vec3 lit=skyc(rr)+uSunC*pow(s,180.)*5.*cs; reflectedLight.indirectDiffuse+=lit*F*mix(.16,.95,pud); }
+        else if(uSnow>.01){ vec2 c0=floor(vW.xz*16.); float sp=h2(c0); float tw=pow(max(0.,sin(sp*91.+dot(V0,vec3(23.,31.,17.)))),24.); reflectedLight.directDiffuse+=vec3(1.4)*step(.985,h2(c0+7.))*tw*uSnow*(1.-smoothstep(5.,42.,far))*saturate(dot(Nw,uSun)*2.)*cs; reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.10,.17,.3)*uSnow*(1.-saturate(dot(Nw,uSun)))*.7; }` : ''}`)
+      .replace('#include <fog_fragment>', `#ifdef USE_FOG
+        vec3 vd=normalize(vW-cameraPosition); vec3 hz=vd; hz.y=0.; float s0=max(0.,dot(normalize(hz),normalize(vec3(uSun.x,uSun.y*.6,uSun.z)))); vec3 fc=uHor+uSunC*(pow(s0,6.)*.2+pow(s0,40.)*.2)*(1.-uNight*.65);
+        float ff=smoothstep(fogNear,fogFar,vFogDepth)*.6; ff=max(ff,(1.-exp(-vFogDepth*.0015))*.5); ff=max(ff,uSea*(1.-exp(-vFogDepth*.0058))*.84);
+        float gn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(smoothstep(${kind === 'car' ? '232.,282.' : kind === 'land' ? '318.,382.' : '290.,362.'},vFogDepth)>gn*.98+.01) discard; gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,ff);
+        #endif`);
+  };
+  mat.customProgramCacheKey = () => kind + (u.uL ? 'v' : 's') + (u.uPaint ? 'p' : ''); return mat;
+}
 export const landMat = patch(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), {}, 'land');
 export const propMat = patch(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), {}, 'prop');
 export function vehicleMat(paint = '#e5352b') {
@@ -58,15 +97,15 @@ export function vehicleMat(paint = '#e5352b') {
 /* ---------- bodywork that can crumple ---------- */
 /* split long edges so big flat panels have somewhere to fold (a midpoint depends only on its edge, so no cracks open up) */
 export function fine(g, max = .34, rounds = 5) {
-  let P = Array.from(g.attributes.position.array), C = Array.from(g.attributes.color.array), A = Array.from(g.attributes.aM.array), K = Array.from(g.userData.code), Q = Array.from(g.userData.mats || []), I = Array.from(g.index.array);
+  let P = Array.from(g.attributes.position.array), C = Array.from(g.attributes.color.array), A = Array.from(g.attributes.aM.array), K = Array.from(g.userData.code), I = Array.from(g.index.array);
   for (let q = 0; q < rounds; q++) {
     const mid = new Map(), out = []; let any = false;
-    const cut = (a, b) => { const d = Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]); if (d <= max) return -1; const k = a < b ? a * 1e6 + b : b * 1e6 + a; let m = mid.get(k); if (m === undefined) { m = P.length / 3; for (const [X, n] of [[P, 3], [C, 3], [A, 4]]) for (let j = 0; j < n; j++) X.push((X[a * n + j] + X[b * n + j]) / 2); K.push(K[a]); Q.push(Q[a]); mid.set(k, m); any = true; } return m; };
+    const cut = (a, b) => { const d = Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]); if (d <= max) return -1; const k = a < b ? a * 1e6 + b : b * 1e6 + a; let m = mid.get(k); if (m === undefined) { m = P.length / 3; for (const [X, n] of [[P, 3], [C, 3], [A, 4]]) for (let j = 0; j < n; j++) X.push((X[a * n + j] + X[b * n + j]) / 2); K.push(K[a]); mid.set(k, m); any = true; } return m; };
     for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t], I[t + 1], I[t + 2]], x = cut(a, b), y = cut(b, c), z = cut(c, a), n = (x >= 0) + (y >= 0) + (z >= 0);
       if (!n) out.push(a, b, c); else if (n === 3) out.push(a, x, z, x, b, y, z, y, c, x, y, z); else if (n === 1) { if (x >= 0) out.push(a, x, c, x, b, c); else if (y >= 0) out.push(a, b, y, a, y, c); else out.push(a, b, z, z, b, c); } else { if (x < 0) out.push(z, y, c, a, b, y, a, y, z); else if (y < 0) out.push(a, x, z, x, b, c, x, c, z); else out.push(x, b, y, a, x, y, a, y, c); } }
     I = out; if (!any) break;
   }
-  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); o.setAttribute('aM', new THREE.Float32BufferAttribute(A, 4)); o.setIndex(I); o.userData = { ...g.userData, code: Uint8Array.from(K), mats: Uint8Array.from(Q) }; o.computeVertexNormals(); o.computeBoundingSphere(); return o;
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); o.setAttribute('aM', new THREE.Float32BufferAttribute(A, 4)); o.setIndex(I); o.userData.code = Uint8Array.from(K); o.computeVertexNormals(); o.computeBoundingSphere(); return o;
 }
 const dv3 = [0, 0, 0], { NX, NY, NZ } = LAT;
 /* ties mesh vertices to a crash body's lattice: metal follows the crush, folds, loses its paint; glass crazes; lamps go out */
@@ -128,7 +167,11 @@ const V4 = new THREE.Vector3(), tmpV = new THREE.Vector3();
 export class Bits {
   constructor(scene, geo, cap, o = {}) {
     const soft = o.dissolve ? { transparent: true, depthWrite: false } : {}, m = o.fire ? new THREE.MeshBasicMaterial({ fog: false, ...soft }) : new THREE.MeshLambertMaterial({ flatShading: !o.dissolve, emissive: '#1d2026', ...soft });
-    if (o.dissolve) m.kind = o.fire ? 'fire' : 'puff';
+    if (o.dissolve) { m.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aK; varying float vK; varying vec3 vL; varying float vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvK=aK; vL=position*1.9+instanceMatrix[3].xyz*.02; transformed*=1.+.16*sin(position.x*5.+position.y*7.+position.z*6.); { vec3 q=(modelViewMatrix*instanceMatrix*vec4(transformed,1.)).xyz; vF=abs(dot(normalize(q),normalize(mat3(modelViewMatrix)*mat3(instanceMatrix)*normalize(position)))); }');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vK; varying vec3 vL; varying float vF; float hh(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);} float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}')
+        .replace('#include <color_fragment>', `#include <color_fragment>\nfloat dn=n3(vL*2.)*.65+n3(vL*4.6)*.35, cut=smoothstep(.1,1.,vK); float al=smoothstep(cut-.2,cut+.3,dn)*smoothstep(.12,.95,vF); diffuseColor.a=al*${o.fire ? '.72*(1.-vK*.35)' : '.62*(1.-vK*.55)'}; if(al<.01) discard; ${o.fire ? 'diffuseColor.rgb*=mix(1.,.28,smoothstep(.0,.8,vK))*(.55+dn); diffuseColor.gb*=mix(vec2(1.),vec2(.42,.1),smoothstep(.05,.7,vK)); diffuseColor.rgb*=.35+1.1*smoothstep(.3,1.,vF)*dn*1.5; ' : 'diffuseColor.rgb*=.8+.35*dn;'}`);
+    }; m.customProgramCacheKey = () => 'diss' + !!o.fire; }
     this.m = new THREE.InstancedMesh(o.dissolve ? geo.clone() : geo, m, cap); if (o.dissolve) this.m.renderOrder = 4; this.k = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); if (o.dissolve) this.m.geometry.setAttribute('aK', this.k);
     this.m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); this.m.frustumCulled = false; this.m.count = 0; this.a = []; this.cap = cap; this.o = o; scene.add(this.m);
   }

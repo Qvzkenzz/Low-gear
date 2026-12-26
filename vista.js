@@ -1,5 +1,5 @@
 // The big view: a full low-poly landscape for each zone, far beyond the road. Mountains, forests, villages, a harbour, a city.
-import * as THREE from './stage.js';
+import * as THREE from 'three';
 import { SKY, U, geometry } from './gfx.js';
 import more from './vista2.js';
 import { clamp, lerp, smooth, hash } from './world.js';
